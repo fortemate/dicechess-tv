@@ -92,27 +92,14 @@ The app is built with the npm packages below. Their licenses come with the app: 
 | `@amazon-devices/react-native-worklets`             | Amazon Program Materials License Agreement |
 | `@amazon-devices/react-native-w3cmedia`             | Amazon Program Materials License Agreement |
 | `@babel/runtime`                                    | MIT                                        |
-| `@react-native/assets-registry`                     | MIT                                        |
 | `@react-native/js-polyfills`                        | MIT                                        |
-| `@react-native/normalize-colors`                    | MIT                                        |
-| `@react-native/virtualized-lists`                   | MIT                                        |
-| `abort-controller`                                  | MIT                                        |
 | `base64-js`                                         | MIT                                        |
 | `buffer`                                            | MIT                                        |
-| `event-target-shim`                                 | MIT                                        |
 | `eventemitter3`                                     | MIT                                        |
 | `ieee754`                                           | BSD-3-Clause                               |
-| `invariant`                                         | MIT                                        |
-| `memoize-one`                                       | MIT                                        |
 | `metro-runtime`                                     | MIT                                        |
-| `nullthrows`                                        | MIT                                        |
-| `promise`                                           | MIT                                        |
 | `react`                                             | MIT                                        |
-| `regenerator-runtime`                               | MIT                                        |
-| `scheduler`                                         | MIT                                        |
-| `stacktrace-parser`                                 | MIT                                        |
 | `warn-once`                                         | MIT                                        |
-| `whatwg-fetch`                                      | MIT                                        |
 
 Four of Amazon's packages are built on MIT projects, whose notices follow Amazon's in that file: `@amazon-devices/react-native-kepler` on React Native 0.83, `@amazon-devices/react-native-svg` on react-native-svg 15.11.1, `@amazon-devices/react-native-mmkv` on react-native-mmkv 3.0.2, and `@amazon-devices/react-native-worklets` on react-native-worklets 0.6.0. Beside it, the package carries Amazon's notices for the MMKV native library that comes with the app: Tencent's MMKV under BSD-3-Clause, and the components it names. Most of React Native for Vega, plus `react-native-svg`, `react-native-worklets`, `react-native-w3cmedia` and the media packages they use, are system bundles: the Vega build leaves them out of the app's package. The earlier Virtual Device checks and the Appstore build of 1.0.0/build 26 (`dac3302`) on a Fire TV Stick 4K Select established this for React Native for Vega, SVG and media; build 26 did not include Worklets. For Worklets, the Release 1.0.3/build 51 dependency map lists it as a system bundle, and the corresponding armv7 Release ran on a physical Fire TV Stick 4K Select on October 21, 2026, under a separate QA package identity ([validation record](https://github.com/fortemate/dicechess-tv/blob/main/docs/opponent-runtime-validation-480.md)). The notices name them all the same. The Dice Chess engine is Fortemate's own, listed above.
 
