@@ -67,7 +67,7 @@ The screenshots in `site/src/assets/screenshots/` show the portraits as the app 
 
 The app's JavaScript bundle includes npm packages, and the package carries the notices of these:
 
-- MIT: `@babel/runtime`, `@react-native/assets-registry`, `@react-native/js-polyfills`, `@react-native/normalize-colors`, `@react-native/virtualized-lists`, `abort-controller`, `base64-js`, `buffer`, `event-target-shim`, `eventemitter3`, `invariant`, `memoize-one`, `metro-runtime`, `nullthrows`, `promise`, `react`, `regenerator-runtime`, `scheduler`, `stacktrace-parser`, `warn-once` and `whatwg-fetch`;
+- MIT: `@babel/runtime`, `@react-native/js-polyfills`, `base64-js`, `buffer`, `eventemitter3`, `metro-runtime`, `react` and `warn-once`;
 - BSD-3-Clause: `ieee754`;
 - Amazon Program Materials License Agreement: `@amazon-devices/kepler-compatibility-metro-config`, `@amazon-devices/kepler-media-controls`, `@amazon-devices/kepler-performance-api`, `@amazon-devices/keplermediadescriptor`, `@amazon-devices/keplerscript-turbomodule-api`, `@amazon-devices/react-native-kepler`, `@amazon-devices/react-native-mmkv`, `@amazon-devices/react-native-svg`, `@amazon-devices/react-native-worklets` and `@amazon-devices/react-native-w3cmedia` ([Amazon platform packages](#amazon-platform-packages)).
 
