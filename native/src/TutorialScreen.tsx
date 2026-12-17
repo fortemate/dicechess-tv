@@ -10,6 +10,7 @@
 // much he says, and his bubble may take the room between. After the last lesson
 // the task gives way to a choice: a first game, or the main menu (#244).
 import React from 'react';
+import type { InputHost } from './directInput';
 import { View, Text, useWindowDimensions } from 'react-native';
 import { emptyRoll, viewGame } from '../../src/core/game';
 import {
@@ -40,6 +41,7 @@ import {
 } from './tutorial';
 
 export type TutorialScreenProps = {
+  Input?: InputHost;
   // Leaving, with the game chosen on the closing screen to start, if any.
   onExit: (next: GameChoice | null) => void;
   // Diagnostic seam for device checks, as on the game screen.
@@ -72,6 +74,7 @@ export const hint = (state: TutorialState): string => {
 };
 
 export const TutorialScreen = ({
+  Input,
   onExit,
   onState,
   voice,
@@ -143,7 +146,7 @@ export const TutorialScreen = ({
     : tutorLinesAt(current, state.game, state.complete);
   useTutorialVoice(voice, lines);
 
-  return (
+  const content = (
     <View
       style={{
         flex: 1,
@@ -186,6 +189,7 @@ export const TutorialScreen = ({
             {CLOSING_CHOICES.map(({ label }, i) => (
               <Option
                 key={label}
+                index={i}
                 label={label}
                 focused={i === state.choice}
                 pressed={pressed}
@@ -223,5 +227,27 @@ export const TutorialScreen = ({
         )}
       </View>
     </View>
+  );
+  if (!Input) return content;
+  const label = state.complete
+    ? 'Continue'
+    : emptyRoll(state.game)
+      ? 'Pass turn'
+      : isMissed(current, state.game)
+        ? 'Try again'
+        : 'Roll dice';
+  return (
+    <Input
+      back={() => onKey('back')}
+      primary={
+        choosing || state.finished
+          ? undefined
+          : { label, run: () => onKey('select') }
+      }
+      option={state.finished ? (choice) => onKey({ choice }) : undefined}
+      square={choosing ? (square) => onKey({ square }) : undefined}
+    >
+      {content}
+    </Input>
   );
 };

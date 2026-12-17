@@ -7,6 +7,7 @@
 // Like the menus, the screen only draws what the reducer in screen.ts says:
 // the focused card, whether OK is held on it, and what OK will do.
 import React from 'react';
+import { Targets } from './directInput';
 import { View, Text, useWindowDimensions } from 'react-native';
 import { OPPONENTS } from '../../src/core/opponents';
 import type { Opponent } from '../../src/core/opponents';
@@ -63,11 +64,13 @@ const Pips = ({ level }: { level: Opponent['level'] }) => {
 };
 
 const Card = ({
+  index,
   opponent,
   width,
   focused,
   pressed,
 }: {
+  index: number;
   opponent: Opponent;
   width: number;
   focused: boolean;
@@ -77,6 +80,7 @@ const Card = ({
   return (
     <View
       testID="opponent"
+      {...React.useContext(Targets).option?.(index)}
       // No `accessible`: on Vega it makes a view focusable, and the remote's
       // focus is the reducer's (Option.tsx).
       role="button"
@@ -152,6 +156,7 @@ export const OpponentScreen = ({
         {OPPONENTS.map((opponent, i) => (
           <Card
             key={opponent.mode}
+            index={i}
             opponent={opponent}
             width={card}
             focused={i === index}

@@ -59,3 +59,40 @@ section {
 section button {
   margin: 0.3rem;
 }
+
+[data-action],
+.actions button {
+  cursor: pointer;
+  user-select: none;
+}
+.actions {
+  display: flex;
+  gap: 8px;
+}
+.actions:empty {
+  display: none;
+}
+.actions button {
+  min-height: 44px;
+  padding: 6px 16px;
+  font: 600 16px system-ui;
+  color: #f0f4f8;
+  background: #19394e;
+  border: 1px solid #54738a;
+}
+.actions .primary {
+  color: #29202b;
+  background: linear-gradient(#ffe5ac, #f9b251);
+  border-color: #ffd891;
+}
+.actions .primary::first-letter {
+  text-transform: uppercase;
+}
+.actions button:active {
+  filter: brightness(0.85);
+}
+@media (max-width: 860px), (pointer: coarse) {
+  footer:has(.actions:not(:empty)) span {
+    display: none;
+  }
+}

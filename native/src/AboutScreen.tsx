@@ -9,6 +9,7 @@
 //
 // One page, nothing to navigate. OK or Back leaves.
 import React from 'react';
+import type { InputHost } from './directInput';
 import { View, Text } from 'react-native';
 import { APP, OPEN_SOURCE, creditsFor } from '../../src/core/credits';
 import type { BoardKey } from '../../src/core/boardInput';
@@ -17,11 +18,12 @@ import { useRemoteInput } from './useRemoteInput';
 import { THEME } from './theme';
 
 export type AboutScreenProps = {
+  Input?: InputHost;
   onExit: () => void;
   onState?: (report: string) => void;
 };
 
-export const AboutScreen = ({ onExit, onState }: AboutScreenProps) => {
+export const AboutScreen = ({ Input, onExit, onState }: AboutScreenProps) => {
   // Leaving is decided once. A second press arriving before the parent has
   // swapped this screen out must not leave twice.
   const [leaving, leave] = React.useReducer(
@@ -53,7 +55,7 @@ export const AboutScreen = ({ onExit, onState }: AboutScreenProps) => {
     onState?.(`about | credits ${credits.length} | portraits ${portraits}`);
   }, [onState, credits.length, portraits]);
 
-  return (
+  const content = (
     <View
       style={{
         flex: 1,
@@ -131,4 +133,5 @@ export const AboutScreen = ({ onExit, onState }: AboutScreenProps) => {
       </Text>
     </View>
   );
+  return Input ? <Input back={() => onExit()}>{content}</Input> : content;
 };

@@ -81,7 +81,11 @@ const atStep = (index: number): TutorialState => {
 
 export const initialTutorial = (): TutorialState => atStep(0);
 
-export type TutorialInput = BoardKey | { key: BoardKey; repeat?: boolean };
+export type TutorialInput =
+  | { square: BoardFocus['cursor'] }
+  | { choice: number }
+  | BoardKey
+  | { key: BoardKey; repeat?: boolean };
 
 const completedInput = (state: TutorialState, key: BoardKey): TutorialState => {
   // Between steps: OK goes on, Back leaves. The board takes no input, so a
@@ -171,6 +175,31 @@ export function tutorialReducer(
   state: TutorialState,
   input: TutorialInput,
 ): TutorialState {
+  if (typeof input !== 'string' && 'choice' in input)
+    return state.finished && CLOSING_CHOICES[input.choice]
+      ? tutorialReducer({ ...state, choice: input.choice }, 'select')
+      : state;
+  if (typeof input !== 'string' && 'square' in input) {
+    if (
+      state.exit ||
+      state.finished ||
+      state.complete ||
+      state.game.phase !== 'move'
+    )
+      return state;
+    if (input.square === state.focus.selected)
+      return tutorialReducer(state, 'back');
+    const next = boardTutorialInput(
+      { ...state, focus: { ...state.focus, cursor: input.square } },
+      'select',
+      false,
+      step(state),
+    );
+    return next.game === state.game &&
+      next.focus.selected === state.focus.selected
+      ? state
+      : next;
+  }
   const key = typeof input === 'string' ? input : input.key;
   const repeat = typeof input === 'string' ? false : (input.repeat ?? false);
   if (state.exit) return state;

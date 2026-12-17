@@ -26,6 +26,19 @@ worker and portrait files referenced by the player bundle, the silent audio
 adapter and the absence of audio files. Use the browser check below to verify
 loading and rendering.
 
+### Touch and mouse
+
+Tap a menu item, card or setting to choose it. In Settings the minus and
+plus buttons adjust the highlighted row. Tap a die or the highlighted action
+below the board to roll or hand over. Tap a piece and then its destination.
+Tap the piece again or choose Back to cancel, or tap another playable piece
+to switch. The Menu button also works during a bot turn.
+
+The player uses each rendered square's algebraic address. It uses the same
+move and promotion choices as the keyboard. Pointer gestures leave native
+scrolling and pinch zoom enabled. The layout still scales the TV stage until
+the responsive layout in #599.
+
 ### Player smoke test
 
 Open `/web/?view=compare&ui=1` in a fresh browser profile with the Network

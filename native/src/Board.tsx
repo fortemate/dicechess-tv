@@ -68,6 +68,7 @@ const Flight = ({
   return (
     <Animated.View
       testID="flight"
+      pointerEvents="none"
       style={{
         position: 'absolute',
         left: 0,

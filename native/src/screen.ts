@@ -164,6 +164,8 @@ const autoSelected = (
 // It also learns whether the build has music at all, which the app finds out
 // after launch.
 export type ScreenAction =
+  | { kind: 'square'; square: Square; game: Game }
+  | { kind: 'option'; overlay: Overlay; index: number }
   | { kind: 'homeChoice'; id: HomeId }
   | { kind: 'opening'; family: boolean }
   | { kind: 'playAs'; choice: PlayAs }
@@ -1268,11 +1270,73 @@ const onBoard = (
   return { ...played(state, next), lastDice };
 };
 
+// Validate direct choices before handing them to the same handlers as OK.
+function optionCount(overlay: Overlay, state: ScreenState): number {
+  switch (overlay.kind) {
+    case 'opponent':
+      return OPPONENTS.length;
+    case 'promotion':
+      return overlay.moves.length;
+    case 'settings':
+      return settingsItems(state).length;
+    case 'colour':
+      return colourOptions.length;
+    case 'menu':
+      return menuItems(state.game).length;
+    case 'confirm':
+      return confirmItems.length;
+    case 'result':
+      return resultItems.length;
+    default:
+      return 0;
+  }
+}
+
 export function screenReducer(
   state: ScreenState,
   action: ScreenAction,
   options: ScreenOptions,
 ): ScreenState {
+  if (action.kind === 'square') {
+    const { game, focus } = state;
+    if (
+      action.game !== game ||
+      state.overlay.kind !== 'none' ||
+      game.phase !== 'move' ||
+      botOwes(game)
+    )
+      return state;
+    const { square } = action;
+    if (square === focus.selected)
+      return onMove({ ...state, autoStopped: game.revision }, 'back', false);
+    const next = onOwnMove(
+      { ...state, focus: { ...focus, cursor: square } },
+      'select',
+      false,
+    );
+    // boardInput leaves the supplied focus untouched for a non-choice.
+    return next.game === game &&
+      next.overlay === state.overlay &&
+      next.focus.selected === focus.selected
+      ? state
+      : next;
+  }
+  if (action.kind === 'option') {
+    const { overlay, index } = action;
+    if (
+      overlay !== state.overlay ||
+      !('index' in overlay) ||
+      !Number.isInteger(index) ||
+      index < 0
+    )
+      return state;
+    if (index >= optionCount(overlay, state)) return state;
+    return screenReducer(
+      { ...state, overlay: { ...overlay, index } },
+      { kind: 'key', key: 'select' },
+      options,
+    );
+  }
   // Direct menu actions share the same confirmation and launch paths as OK.
   // Ignore events from a menu that has already closed.
   if (action.kind === 'homeChoice') {
