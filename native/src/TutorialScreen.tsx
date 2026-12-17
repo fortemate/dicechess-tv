@@ -168,7 +168,92 @@ export const TutorialScreen = ({
     : tutorLinesAt(current, state.game, state.complete);
   useTutorialVoice(voice, lines);
 
-  const content = (
+  const surface = (
+    <Board
+      size={size}
+      board={board.dfen.split(' ')[0]}
+      legal={board.legal}
+      lastMove={state.game.lastMove}
+      selected={state.focus.selected}
+      cursor={choosing ? state.focus.cursor : null}
+      movable={movable}
+      highlights={highlights}
+    />
+  );
+  const dice = state.finished ? null : (
+    <Dice
+      dice={diceOf(state.game.roll, board.remaining, board.playable)}
+      side={board.side}
+      size={56}
+    />
+  );
+  const lessonPanel = (
+    /* As tall as the board and level with it, as the game's panel is between
+          its badges: the title starts at the board's top edge and the hint ends
+          at its bottom one. */
+    <View style={{ flex: 1, height: drawnSide(size), paddingLeft: BOARD_GAP }}>
+      <TeacherTitle>
+        {state.finished ? 'That is the whole game' : current.title}
+      </TeacherTitle>
+
+      <Teacher
+        caption={state.finished ? 'All lessons done' : lesson}
+        text={lines.map((line) => line.text).join(' ')}
+      />
+
+      {/* Once the lesson is done there is nothing left to do on the board.
+            After the last one, what comes next is chosen under his words. */}
+      {state.finished ? (
+        <View>
+          {CLOSING_CHOICES.map(({ label }, i) => (
+            <Option
+              key={label}
+              index={i}
+              label={label}
+              focused={i === state.choice}
+              pressed={pressed}
+            />
+          ))}
+        </View>
+      ) : null}
+      {state.finished || state.complete ? null : (
+        <Text style={{ color: '#f0f4f8', fontSize: 24 }}>
+          {taskAt(current, state.game)}
+        </Text>
+      )}
+
+      <View style={{ flex: 1 }} />
+
+      {/* After the last lesson there is nothing to roll, and the choices say
+            what OK does. */}
+      {state.finished ? null : (
+        <>
+          {!Input && dice}
+          <Text
+            style={{
+              color: state.complete ? '#8aebaa' : '#98a9ba',
+              fontSize: 22,
+              marginBottom: -HINT_DESCENT,
+            }}
+          >
+            {hint(state)}
+          </Text>
+        </>
+      )}
+    </View>
+  );
+  if (Input)
+    return (
+      <Input
+        page="lesson"
+        board={{ node: surface, side: drawnSide(size) }}
+        lessonDice={dice}
+        {...lessonControls(state, choosing, onKey)}
+      >
+        {lessonPanel}
+      </Input>
+    );
+  return (
     <View
       style={{
         flex: 1,
@@ -179,77 +264,8 @@ export const TutorialScreen = ({
         paddingVertical: insets.y,
       }}
     >
-      <Board
-        size={size}
-        board={board.dfen.split(' ')[0]}
-        legal={board.legal}
-        lastMove={state.game.lastMove}
-        selected={state.focus.selected}
-        cursor={choosing ? state.focus.cursor : null}
-        movable={movable}
-        highlights={highlights}
-      />
-      {/* As tall as the board and level with it, as the game's panel is between
-          its badges: the title starts at the board's top edge and the hint ends
-          at its bottom one. */}
-      <View
-        style={{ flex: 1, height: drawnSide(size), paddingLeft: BOARD_GAP }}
-      >
-        <TeacherTitle>
-          {state.finished ? 'That is the whole game' : current.title}
-        </TeacherTitle>
-
-        <Teacher
-          caption={state.finished ? 'All lessons done' : lesson}
-          text={lines.map((line) => line.text).join(' ')}
-        />
-
-        {/* Once the lesson is done there is nothing left to do on the board.
-            After the last one, what comes next is chosen under his words. */}
-        {state.finished ? (
-          <View>
-            {CLOSING_CHOICES.map(({ label }, i) => (
-              <Option
-                key={label}
-                index={i}
-                label={label}
-                focused={i === state.choice}
-                pressed={pressed}
-              />
-            ))}
-          </View>
-        ) : null}
-        {state.finished || state.complete ? null : (
-          <Text style={{ color: '#f0f4f8', fontSize: 24 }}>
-            {taskAt(current, state.game)}
-          </Text>
-        )}
-
-        <View style={{ flex: 1 }} />
-
-        {/* After the last lesson there is nothing to roll, and the choices say
-            what OK does. */}
-        {state.finished ? null : (
-          <>
-            <Dice
-              dice={diceOf(state.game.roll, board.remaining, board.playable)}
-              side={board.side}
-              size={56}
-            />
-            <Text
-              style={{
-                color: state.complete ? '#8aebaa' : '#98a9ba',
-                fontSize: 22,
-                marginBottom: -HINT_DESCENT,
-              }}
-            >
-              {hint(state)}
-            </Text>
-          </>
-        )}
-      </View>
+      {surface}
+      {lessonPanel}
     </View>
   );
-  if (!Input) return content;
-  return <Input {...lessonControls(state, choosing, onKey)}>{content}</Input>;
 };

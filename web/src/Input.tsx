@@ -1,18 +1,20 @@
 import React from 'react';
-import { createPortal } from 'react-dom';
+import { BoardFrame, Match } from './Table';
 import { Targets, type InputHost } from '../../native/src/directInput';
-
-export const Controls = React.createContext<HTMLElement | null>(null);
 
 // React Native Web forwards click and dataSet to the rendered View.
 // Use the square's own identity, including during the board's flip animation.
-const target = (id: string, onClick: () => void) => ({
-  dataSet: { action: id },
+const target = (id: string, onClick: () => void, focused?: boolean) => ({
+  dataSet: { action: id, focused: focused || undefined },
   onClick,
 });
 
 export const Input: InputHost = ({
   children,
+  board,
+  lessonDice,
+  page,
+  match,
   square,
   option,
   primary,
@@ -20,19 +22,46 @@ export const Input: InputHost = ({
   back,
   adjust,
 }) => {
-  const footer = React.useContext(Controls);
+  // The shared remote moves a logical cursor without moving DOM focus.
+  // Leave manual scrolling alone between cursor changes and resizes.
+  const sheet = React.useRef<HTMLDivElement>(null);
+  const last = React.useRef<Element | null>(null);
+  React.useLayoutEffect(() => {
+    const current = sheet.current?.querySelector('[data-focused]') ?? null;
+    if (current !== last.current) current?.scrollIntoView({ block: 'nearest' });
+    last.current = current;
+  });
+  React.useLayoutEffect(() => {
+    if (!sheet.current) return;
+    const observer = new ResizeObserver(() =>
+      last.current?.scrollIntoView({ block: 'nearest' }),
+    );
+    observer.observe(sheet.current);
+    return () => observer.disconnect();
+  }, [page]);
+
   return (
     <Targets.Provider
       value={{
         square: square && ((s) => target(s, () => square(s))),
-        option: option && ((i) => target('option-' + i, () => option(i))),
+        option:
+          option &&
+          ((i, focused) => target('option-' + i, () => option(i), focused)),
         primary: primary && target('dice', primary.run),
       }}
     >
-      {children}
-      {footer &&
-        createPortal(
-          <>
+      <div className={board ? 'surface play' : 'surface modal'}>
+        {board && <BoardFrame {...board} />}
+        {match ? (
+          <Match match={match} />
+        ) : (
+          <div ref={sheet} key={page} className={'sheet ' + page}>
+            {children}
+          </div>
+        )}
+        {lessonDice && <div className="lesson-dice">{lessonDice}</div>}
+        <footer aria-label="Game controls">
+          <div className="actions">
             <button onClick={() => back()}>Back</button>
             {adjust && (
               <>
@@ -56,9 +85,10 @@ export const Input: InputHost = ({
               </button>
             )}
             {menu && <button onClick={menu}>Menu</button>}
-          </>,
-          footer,
-        )}
+          </div>
+          <span>↑ ↓ ← → Move · Enter Select · Esc Back · M Menu</span>
+        </footer>
+      </div>
     </Targets.Provider>
   );
 };

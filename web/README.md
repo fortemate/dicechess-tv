@@ -30,14 +30,26 @@ loading and rendering.
 
 Tap a menu item, card or setting to choose it. In Settings the minus and
 plus buttons adjust the highlighted row. Tap a die or the highlighted action
-below the board to roll or hand over. Tap a piece and then its destination.
+in the controls to roll or hand over. Tap a piece and then its destination.
 Tap the piece again or choose Back to cancel, or tap another playable piece
 to switch. The Menu button also works during a bot turn.
 
 The player uses each rendered square's algebraic address. It uses the same
 move and promotion choices as the keyboard. Pointer gestures leave native
-scrolling and pinch zoom enabled. The layout still scales the TV stage until
-the responsive layout in #599.
+scrolling and pinch zoom enabled.
+
+### Responsive layout
+
+The player measures the area inside the device safe insets and any temporary
+storage banner. In portrait the rival and caption sit above the board. In
+landscape the board sits to the left of the controls. Only the board scales
+as a unit. The browser keeps the same mounted game, worker and input handlers
+through changes in viewport size. Dialogs and lesson text scroll independently.
+
+[Portrait](evidence/portrait.png) and [landscape](evidence/landscape.png)
+show one game in Chrome with an emulated touch viewport. The recovery suite
+checks the layout in both orientations, including a 568 × 272 short window.
+These checks do not replace testing on physical phones and tablets.
 
 ### Player smoke test
 
@@ -66,9 +78,6 @@ to go back.
 The portrait, caption, network and bot checks passed locally in headless
 Chrome and Playwright WebKit. Physical phone and tablet checks are pending.
 
-This first build uses the TV layout and a keyboard. [Touch and mouse input](https://github.com/fortemate/dicechess-tv/issues/584)
-and [responsive layouts](https://github.com/fortemate/dicechess-tv/issues/599)
-are required before the pilot.
 [Audio and interruption handling](https://github.com/fortemate/dicechess-tv/issues/600)
 include a rights check before adding any audio files. The [portrait notice](../native/portraits/NOTICE.txt)
 applies to the images included in this build.

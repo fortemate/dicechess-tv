@@ -133,5 +133,11 @@ export const AboutScreen = ({ Input, onExit, onState }: AboutScreenProps) => {
       </Text>
     </View>
   );
-  return Input ? <Input back={() => onExit()}>{content}</Input> : content;
+  return Input ? (
+    <Input page="about" back={() => onExit()}>
+      {content}
+    </Input>
+  ) : (
+    content
+  );
 };

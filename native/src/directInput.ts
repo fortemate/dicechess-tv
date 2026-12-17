@@ -11,11 +11,28 @@ export type DirectActions = {
   option?: (index: number) => void;
   adjust?: (step: 'left' | 'right') => void;
 };
+// A browser can arrange the same board and controls independently of TV insets.
+export type InputLayout = {
+  page?: 'rules' | 'about' | 'opponent' | 'lesson' | 'menu';
+  board?: { node: React.ReactElement; side: number };
+  lessonDice?: React.ReactNode;
+  match?: {
+    game: import('../../src/core/game').Game;
+    host: import('./hostSetting').HostChoice;
+    caption?: string;
+    headline: string;
+    prompt: string;
+    selection: string | null;
+    dice: React.ReactNode;
+    spent: number;
+    note?: string;
+  };
+};
 export type InputHost = React.ComponentType<
-  React.PropsWithChildren<DirectActions>
+  React.PropsWithChildren<DirectActions & InputLayout>
 >;
 export const Targets = React.createContext<{
   square?: (square: Square) => object;
-  option?: (index: number) => object;
+  option?: (index: number, focused: boolean) => object;
   primary?: object;
 }>({});

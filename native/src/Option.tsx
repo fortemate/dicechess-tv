@@ -64,7 +64,7 @@ export const Option = ({
   return (
     <View
       testID="option"
-      {...(index === undefined ? undefined : targets.option?.(index))}
+      {...(index === undefined ? undefined : targets.option?.(index, focused))}
       {...optionAccessibility(label)}
       style={{
         borderWidth: 2,

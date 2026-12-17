@@ -3,7 +3,7 @@
 // All flow lives in screen.ts as a pure reducer; this file only draws what that
 // reducer says and hands key presses to it.
 import React from 'react';
-import type { InputHost } from './directInput';
+import type { InputHost, InputLayout } from './directInput';
 import { View, Text, useWindowDimensions } from 'react-native';
 import {
   viewGame,
@@ -330,6 +330,19 @@ const headline = (game: Game, view: GameView): string => {
     : `No legal moves${mover(game, view.bot)}`;
 };
 
+function displayedDice(
+  game: Game,
+  view: GameView,
+  lastDice?: LastDice | null,
+): LastDice {
+  const dice =
+    game.roll.length > 0
+      ? diceOf(game.roll, view.remaining, view.playable)
+      : (lastDice?.dice ?? []);
+  const side = game.roll.length > 0 ? view.side : (lastDice?.side ?? view.side);
+  return { dice, side };
+}
+
 const HEADLINE = { color: '#f0f4f8', fontSize: 38, marginBottom: 16 };
 
 // Under the dice after a roll with nothing to play, in the rules guide's words,
@@ -400,11 +413,7 @@ const Status = ({
         <Text style={REASON_LINE}>{reasonOf(game, result)}</Text>
       </>
     );
-  const dice =
-    game.roll.length > 0
-      ? diceOf(game.roll, view.remaining, view.playable)
-      : (lastDice?.dice ?? []);
-  const side = game.roll.length > 0 ? view.side : (lastDice?.side ?? view.side);
+  const { dice, side } = displayedDice(game, view, lastDice);
   return (
     <>
       <Text style={HEADLINE}>{headline(game, view)}</Text>
@@ -761,6 +770,66 @@ function hostSpeechBubble(hostLine: ReturnType<typeof useHostVoice>) {
   return hostLine ? (
     <SpeechBubble text={hostLine.text} rows={HOST_BUBBLE_ROWS} />
   ) : undefined;
+}
+
+// Separate the responsive host's menu and live board from the TV panel.
+// Both read the same committed screen state and dispatch through direct().
+function directTable({
+  direct,
+  screenState,
+  state,
+  showMenu,
+  overMenu,
+  panel,
+  board,
+  size,
+  caption,
+  choosing,
+  automatic,
+}: {
+  direct: (content: React.ReactNode, layout: InputLayout) => React.ReactNode;
+  screenState: ScreenState;
+  state: GameView;
+  showMenu: boolean;
+  overMenu: string | null;
+  panel: React.ReactElement;
+  board: React.ReactElement;
+  size: number;
+  caption?: string;
+  choosing: boolean;
+  automatic: boolean;
+}) {
+  const { game, focus, lastDice, host } = screenState;
+  if (showMenu || game.result)
+    return direct(
+      <>
+        {overMenu && <ModeLine line={overMenu} />}
+        {!showMenu && <Status game={game} view={state} />}
+        {panel}
+      </>,
+      { page: 'menu' },
+    );
+  const { dice, side } = displayedDice(game, state, lastDice);
+  const pickPrompt = focus.selected
+    ? 'Choose a destination for the ' + pieceOn(state, focus.selected)
+    : 'Choose a piece to pick up';
+  return direct(null, {
+    board: { node: board, side: drawnSide(size) },
+    match: {
+      game,
+      host,
+      caption: caption,
+      headline: headline(game, state),
+      prompt:
+        choosing && !automatic
+          ? pickPrompt
+          : promptFor(game, state, focus.selected, automatic),
+      selection: focus.selected,
+      dice: <Dice dice={dice} side={side} size={52} />,
+      spent: dice.filter((die) => die.spent).length,
+      note: emptyRoll(game) ? NO_MOVE_LINE : undefined,
+    },
+  });
 }
 
 export const GameScreen = ({
@@ -1339,12 +1408,13 @@ export const GameScreen = ({
     );
   }
 
-  const direct = (content: React.ReactElement) => {
+  const direct = (content: React.ReactNode, layout: InputLayout = {}) => {
     if (!Input) return content;
     const board = overlay.kind === 'none';
 
     return (
       <Input
+        {...layout}
         back={onBack}
         menu={board ? () => dispatch({ kind: 'key', key: 'menu' }) : undefined}
         primary={
@@ -1387,6 +1457,7 @@ export const GameScreen = ({
         pressed={pressed}
         playAs={playAs}
       />,
+      { page: 'opponent' },
     );
 
   const size = boardSide(width, height);
@@ -1434,21 +1505,38 @@ export const GameScreen = ({
       </View>
     );
 
-  return direct(
+  const panel = (
+    <Panel
+      overlay={overlay}
+      view={state}
+      context={context}
+      auto={auto !== null}
+      selected={focus.selected}
+      pressed={pressed}
+    />
+  );
+  if (Input)
+    return directTable({
+      direct,
+      screenState,
+      state,
+      showMenu,
+      overMenu,
+      panel,
+      board,
+      size,
+      caption: voiceLine?.text ?? hostLine?.text,
+      choosing,
+      automatic: auto !== null,
+    });
+  return (
     <View style={screen}>
       {board}
       <View style={{ flex: 1, height: size, paddingLeft: BOARD_GAP }}>
         {showMenu ? (
           <>
             {overMenu ? <ModeLine line={overMenu} /> : null}
-            <Panel
-              overlay={overlay}
-              view={state}
-              context={context}
-              auto={auto !== null}
-              selected={focus.selected}
-              pressed={pressed}
-            />
+            {panel}
           </>
         ) : (
           // Anchored at the top: the headline, the dice and the prompt keep
@@ -1464,17 +1552,10 @@ export const GameScreen = ({
             header={<ModeLine line={modeLine(game, false)} />}
           >
             <Status game={game} view={state} lastDice={lastDice} />
-            <Panel
-              overlay={overlay}
-              view={state}
-              context={context}
-              auto={auto !== null}
-              selected={focus.selected}
-              pressed={pressed}
-            />
+            {panel}
           </Matchup>
         )}
       </View>
-    </View>,
+    </View>
   );
 };

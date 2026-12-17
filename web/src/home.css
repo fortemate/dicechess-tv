@@ -1,15 +1,17 @@
 .lobby {
-  width: 960px;
-  height: 540px;
+  width: 100%;
+  height: 100%;
+  overflow: auto;
   box-sizing: border-box;
   background:
     linear-gradient(90deg, #081c2c 2%, #092032ca 32%, #10293925 85%),
     url('./castle.svg') center/cover,
     radial-gradient(ellipse at 68% 47%, #f8b071, #7b5980 36%, #233358 77%);
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 62px;
+  align-items: safe center;
+  justify-content: safe center;
+  gap: clamp(20px, 8cqw, 150px);
+  padding: 24px;
   font:
     16px system-ui,
     sans-serif;
@@ -92,7 +94,7 @@
   border: 1px solid #e8bc825c;
   border-radius: 20px;
   box-shadow: 0 16px 36px #071d3090;
-  margin-top: 96px;
+  box-sizing: border-box;
 }
 .lobby h2 {
   font-size: 31px;
@@ -108,6 +110,7 @@
 }
 .switch button {
   padding: 9px 7px;
+  min-height: 44px;
   flex: auto;
   font-size: 17px;
   border-radius: 8px;
@@ -126,19 +129,64 @@
   color: #b9cbda;
   font-size: 14px;
 }
-footer {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 6px 26px;
-  padding: 10px 6px;
-  background: #091d2d;
-  color: #cedbe4;
-  font-size: 14px;
+.lobby-left,
+.setup {
+  flex-shrink: 0;
 }
-kbd {
-  font: 600 14px system-ui;
-  color: #ffe1a0;
-  padding-right: 4px;
+@container (width < 790px) {
+  .lobby {
+    padding: 12px;
+    gap: 14px;
+  }
+  .lobby-left,
+  .setup {
+    width: calc(50% - 7px);
+  }
+  .lobby h1 {
+    font-size: 38px;
+    margin-bottom: 8px;
+  }
+  .lobby .launch {
+    height: 48px;
+    font-size: 18px;
+    gap: 6px;
+    padding: 2px 6px;
+  }
+  .launch img {
+    width: 38px;
+    height: 38px;
+  }
+  .choices {
+    gap: 5px;
+  }
+  .setup {
+    padding: 14px;
+  }
+  .setup p {
+    font-size: 15px;
+    min-height: 0;
+  }
+  .lobby h2 {
+    font-size: 24px;
+  }
+  .hint {
+    display: none;
+  }
+}
+@container (width < 620px) or (orientation:portrait) {
+  .lobby {
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    background-position: 65% center;
+  }
+  .lobby-left,
+  .setup {
+    width: min(100%, 390px);
+  }
+}
+@media (pointer: coarse) {
+  .hint {
+    display: none;
+  }
 }
