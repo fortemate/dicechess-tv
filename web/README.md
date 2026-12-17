@@ -161,6 +161,50 @@ by move or turn limit retain their exact reason in `final` and map to
 `unknown` in Analytics. No endpoint, credentials or background upload are
 part of the player.
 
+### Optional playtest summary
+
+Open **Playtest** on Home. Leave it off for tests and demonstrations.
+Adults participating in a shared game should agree before selecting **Start
+collecting**. Choose a source and report any help from another person, or
+leave either answer unknown. You can update help for the current visit.
+Use **Stop collecting** to withdraw. Closing the game, reloading or restoring
+a retired page also ends consent. To resume measurement after a reload,
+opt in again before selecting **Resume**.
+
+Anyone with access to this browser profile can inspect stored visits.
+**Inspect summary** shows the JSON that **Save summary JSON** downloads.
+**Delete summaries** stops collection and removes all visits independently
+of game records, scores and downloaded copies. Temporary play only changes
+memory. A failed write or a summary over 512,000 JSON characters stops
+collection and keeps the last saved summary available for review.
+
+The [player implementation](src/playtest.ts) groups events by opt-in session.
+Each visit gets a random ID, a client version, a manually selected source
+and an assistance label. A shared game represents a pair. No account or
+persistent person identifier is assigned. Summary IDs are separate from
+replay IDs. A local save reference and revision stay out of the file.
+
+- `opened` marks opt-in. Time before consent is unknown. A game must begin
+  from the normal initial position during collection to qualify. A save
+  advanced while collection was off cannot fill the gap later.
+- `game_started` marks the first roll, including a forced pass.
+  `first_move` requires a human action. Bot moves and automatic moves do
+  not qualify. `forced_pass` records a roll without a legal move.
+- `resumed` marks the first Home resume per game and visit.
+  `rematch_started` links the new game to its predecessor on the result screen.
+  A rematch enters the started count only after its own first roll.
+- `game_finished` includes the terminal reason. A game without a result stays
+  incomplete. Resigning before rolling can produce a finish outside the
+  started and completed counts.
+
+Events include a random ID and UTC time. Elapsed milliseconds count wall
+time since the first roll, including breaks. A missing baseline or a clock
+earlier than the start gives `null`. Unknown categories use `unknown`.
+The [unit tests](test/playtest.test.ts) exercise eligibility and deduplication.
+The [browser tests](test/recovery.browser.ts) exercise touch, offline export,
+reload, withdrawal, deletion and simulated page restoration. Physical phone
+checks remain in [#587](https://github.com/fortemate/dicechess-tv/issues/587).
+
 ### Coverage and SonarQube Cloud
 
 Run these commands from the repository root with the pinned Node version.

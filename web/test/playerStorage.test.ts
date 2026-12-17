@@ -122,3 +122,19 @@ test('a failed journal write cannot certify a newer on-disk snapshot, even at ga
     assert.throws(() => reviewGame(game, restored.getString(JOURNAL)!));
   }
 });
+
+test('optional summary quota failure leaves the save writer on disk', () => {
+  const storage = disk();
+  const session = new PlayerStorage(storage);
+  assert.equal(session.writeOptional('optional', 'first'), true);
+  const write = storage.setItem;
+  storage.setItem = () => {
+    throw new Error('quota');
+  };
+  assert.equal(session.writeOptional('optional', 'second'), false);
+  assert.equal(session.getString('optional'), 'first');
+  storage.setItem = write;
+  assert.equal(session.temporary(), false);
+  session.write(GAME, 'saved');
+  assert.equal(new PlayerStorage(storage).getString(GAME), 'saved');
+});

@@ -118,11 +118,14 @@ export type HomeProps = {
   dispatch: React.Dispatch<ScreenAction>;
 };
 
+type PresentedState = ScreenState & { automaticMove?: boolean };
+
 export type GameScreenProps = {
   presentation?: {
     Home: React.ComponentType<HomeProps>;
     Input?: InputHost;
     hotseatRematch: boolean;
+    onTransition?: (before: ScreenState, after: PresentedState) => void;
   };
   options: ScreenOptions;
   // A game to resume, read before the first render so the board never shows a
@@ -865,15 +868,17 @@ export const GameScreen = ({
   const { activity, active } = useActivity();
   const { width, height } = useWindowDimensions();
   const reduce = React.useCallback(
-    (state: ScreenState, action: ScreenAction): ScreenState => {
-      const next = screenReducer(state, action, options);
+    (state: PresentedState, action: ScreenAction): PresentedState => {
+      let next = screenReducer(state, action, options);
       if (
         presentation?.hotseatRematch &&
         state.game.phase !== 'ended' &&
         next.game.phase === 'ended' &&
         next.game.mode === 'hotseat'
       )
-        return { ...next, overlay: { kind: 'result', index: 0 } };
+        next = { ...next, overlay: { kind: 'result', index: 0 } };
+      if (presentation?.onTransition && next.game !== state.game)
+        return { ...next, automaticMove: action.kind === 'auto' };
       return next;
     },
     [options, presentation],
@@ -1192,6 +1197,16 @@ export const GameScreen = ({
       cancel?.();
     };
   }, [guarded, options]);
+
+  // Only committed screen transitions reach an optional presentation host.
+  // A restored screen or a repeated effect is not a transition.
+  const presented = React.useRef(screenState);
+  React.useEffect(() => {
+    const before = presented.current;
+    presented.current = screenState;
+    if (before.game !== game || before.overlay.kind !== overlay.kind)
+      presentation?.onTransition?.(before, screenState);
+  }, [screenState, game, overlay.kind, presentation]);
 
   // Seeded with the game the screen opened on, so mounting never re-saves what
   // was just restored.

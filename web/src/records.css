@@ -62,3 +62,30 @@
 .turn-log:empty {
   display: none;
 }
+.pilot label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.pilot select {
+  min-height: 44px;
+  padding: 6px;
+  font: inherit;
+  color: #112b40;
+  background: #fff9e6;
+  border-radius: 8px;
+}
+.lobby .pilot h2 {
+  font-size: 1.5rem;
+}
+.lobby .pilot button {
+  background: #ffe5ac;
+  color: #242135;
+}
+.lobby .pilot .erase {
+  color: #ffc9bd;
+  background: transparent;
+}

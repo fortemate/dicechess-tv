@@ -59,6 +59,22 @@ export class PlayerStorage {
     }
   }
 
+  // Optional data must not force saves into temporary play on quota failure.
+  writeOptional(key: string, value: string) {
+    if (this.disk) {
+      try {
+        const name = PREFIX + key;
+        if ((this.disk.getItem(name) ?? undefined) !== this.values.get(key))
+          return false;
+        this.disk.setItem(name, value);
+      } catch {
+        return false;
+      }
+    }
+    this.values.set(key, value);
+    return true;
+  }
+
   // The resume snapshot takes priority. A torn pair cannot pass the
   // revision and engine checks on review. Never invent missing history.
   commit(raw: string) {
