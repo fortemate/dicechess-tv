@@ -1784,3 +1784,64 @@ test('after the bot’s turn finishes, lastDice retains the bot’s played dice 
     'each die shows the rolled piece',
   );
 });
+
+test('direct home actions keep confirmation, resume and opening policies separate', () => {
+  const initial = fresh();
+  assert.equal(
+    screenReducer(initial, { kind: 'homeChoice', id: 'resume' }, options),
+    initial,
+  );
+  const old = started();
+  const home = initialState(options, old);
+  const family = screenReducer(
+    home,
+    { kind: 'opening', family: true },
+    options,
+  );
+  const resume = screenReducer(
+    family,
+    { kind: 'homeChoice', id: 'resume' },
+    options,
+  );
+  assert.deepEqual(resume.game, old);
+  assert.equal(resume.game.rollPolicy, 'standard');
+  assert.equal(
+    screenReducer(resume, { kind: 'homeChoice', id: 'hotseat' }, options),
+    resume,
+  );
+  assert.equal(
+    screenReducer(resume, { kind: 'opening', family: false }, options),
+    resume,
+  );
+  assert.equal(
+    screenReducer(resume, { kind: 'playAs', choice: 'b' }, options),
+    resume,
+  );
+  const confirm = screenReducer(
+    family,
+    { kind: 'homeChoice', id: 'hotseat' },
+    options,
+  );
+  assert.equal(confirm.overlay.kind, 'confirm');
+  assert.deepEqual(drive(confirm, 'back').game, old);
+  assert.equal(
+    drive(confirm, 'down', 'select').game.rollPolicy,
+    'opening-pawn',
+  );
+  const black = screenReducer(
+    initial,
+    { kind: 'playAs', choice: 'b' },
+    options,
+  );
+  const cards = screenReducer(
+    black,
+    { kind: 'homeChoice', id: 'computer' },
+    options,
+  );
+  assert.equal(drive(cards, 'select').game.human, 'b');
+  assert.equal(
+    screenReducer(black, { kind: 'homeChoice', id: 'learn' }, options).overlay
+      .kind,
+    'tutorial',
+  );
+});

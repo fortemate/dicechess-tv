@@ -164,6 +164,9 @@ const autoSelected = (
 // It also learns whether the build has music at all, which the app finds out
 // after launch.
 export type ScreenAction =
+  | { kind: 'homeChoice'; id: HomeId }
+  | { kind: 'opening'; family: boolean }
+  | { kind: 'playAs'; choice: PlayAs }
   | { kind: 'key'; key: BoardKey; repeat?: boolean }
   // A game started from outside the menus: the tutorial's last screen offers
   // one against Rolly or a friend (#244).
@@ -1270,22 +1273,50 @@ export function screenReducer(
   action: ScreenAction,
   options: ScreenOptions,
 ): ScreenState {
-  if (action.kind === 'bot') return botStep(state, options, action.reply);
-  if (action.kind === 'auto')
-    return autoSelected(state, action.revision, action.selected);
-  if (action.kind === 'newGame')
-    return startFrom(state, action.mode, action.colour, options);
-  if (action.kind === 'unguard')
-    return state.guarded ? { ...state, guarded: false } : state;
-  if (action.kind === 'musicAvailable') {
-    if (action.available === state.musicAvailable) return state;
-    // Without music the settings have fewer rows: start them from the top.
-    const overlay: Overlay =
-      state.overlay.kind === 'settings'
-        ? { ...state.overlay, index: 0 }
-        : state.overlay;
-    return { ...state, musicAvailable: action.available, overlay };
+  // Direct menu actions share the same confirmation and launch paths as OK.
+  // Ignore events from a menu that has already closed.
+  switch (action.kind) {
+    case 'opening':
+    case 'playAs':
+    case 'homeChoice': {
+      if (state.overlay.kind !== 'home') return state;
+      if (action.kind === 'opening')
+        return { ...state, firstTurnPawn: action.family };
+      if (action.kind === 'playAs') return { ...state, playAs: action.choice };
+      const index = homeItems(isResumable(state)).findIndex(
+        (item) => item.id === action.id,
+      );
+      return index < 0
+        ? state
+        : onHome(state, { kind: 'home', index }, 'select', options);
+    }
+    case 'bot':
+      return botStep(state, options, action.reply);
+    case 'auto':
+      return autoSelected(state, action.revision, action.selected);
+    case 'newGame':
+      return startFrom(state, action.mode, action.colour, options);
+    case 'unguard':
+      return state.guarded ? { ...state, guarded: false } : state;
+    case 'musicAvailable': {
+      if (action.available === state.musicAvailable) return state;
+      // Without music the settings have fewer rows: start them from the top.
+      const overlay: Overlay =
+        state.overlay.kind === 'settings'
+          ? { ...state.overlay, index: 0 }
+          : state.overlay;
+      return { ...state, musicAvailable: action.available, overlay };
+    }
+    case 'key':
+      return onScreenKey(state, action, options);
   }
+}
+
+function onScreenKey(
+  state: ScreenState,
+  action: Extract<ScreenAction, { kind: 'key' }>,
+  options: ScreenOptions,
+): ScreenState {
   const { key } = action;
   const { overlay } = state;
   // Leaving any of those comes back here, to the screen they were started from.

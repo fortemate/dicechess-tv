@@ -32,17 +32,23 @@ Open `/web/?view=compare&ui=1` in a fresh browser profile with the Network
 panel open. Use arrows to navigate, Enter to select, M for the menu and Escape
 to go back.
 
-1. Expect one game with no testing controls. Check that Thinkle's portrait
-   appears on the tutorial offer. Press Escape to skip it.
-2. Set **Play as** to **Black** in Settings. Choose **Play the computer**
-   and check that Rolly's card shows his portrait. Select Rolly and look for
-   a caption in his speech bubble while he plays the first turn.
+1. Expect **Play together**, **Play a bot** and **Learn** with portraits.
+   Use Up and Down to move through the menu. Left and Right change the
+   opening rule for new games. Family guarantees a pawn on each side's
+   first roll. Classic rolls all three dice at random. A saved game keeps
+   its rule, shown next to **Resume**. Learn uses fixed tutorial rolls.
+2. Press P until **Black** is selected under **Play a bot as**.
+   Choose **Play a bot** and Rolly. Look for a
+   caption in his speech bubble while he plays the first turn.
 3. Check that the JavaScript, CSS, portrait PNGs and bot worker load from
    `/web/assets/` without errors. Expect no audio requests or playback.
 4. Resize the window and reload. Check that you can resume the same game
    and that B, C and V do not switch views. Back from home should offer a
    return button. After returning, one arrow press should move the selection
    by one item.
+5. Finish a match or resign through the menu. Check that **Rematch** starts
+   a fresh game under the current rule preference with the same opponent
+   and color choice. **Main menu** returns to the opening screen.
 
 The portrait, caption, network and bot checks passed locally in headless
 Chrome and Playwright WebKit. Physical phone and tablet checks are pending.
@@ -68,12 +74,14 @@ the session uses memory for all subsequent changes. Reloading can restore
 only the last successful save. If the game or score history is unreadable,
 close the tab to preserve it or confirm deletion of that item only.
 
-To run the browser recovery tests locally after building the player, run
-these commands from `web/`. The suite starts its own loopback preview.
+Run the browser tests from `web/`. The suite previews the player and bench
+on separate loopback ports.
 Use `CHROME_CHANNEL=chrome npm run test:recovery` for installed Chrome.
 
 ```sh
 npx playwright install chromium webkit
+npm run build
+npm run build:player
 npm run test:recovery
 BROWSER=webkit npm run test:recovery
 ```

@@ -75,6 +75,7 @@ import { botReply, botToAct, type BotReply } from '../../src/core/bot';
 import {
   screenReducer,
   initialState,
+  isResumable,
   homeOptions,
   menuOptions,
   settingsItems,
@@ -111,7 +112,16 @@ function searchFailure(error: unknown): Error {
   return error instanceof Error ? error : new Error(String(error));
 }
 
+export type HomeProps = {
+  state: ScreenState;
+  dispatch: React.Dispatch<ScreenAction>;
+};
+
 export type GameScreenProps = {
+  presentation?: {
+    Home: React.ComponentType<HomeProps>;
+    hotseatRematch: boolean;
+  };
   options: ScreenOptions;
   // A game to resume, read before the first render so the board never shows a
   // fresh position that is about to be replaced.
@@ -413,11 +423,6 @@ const pieceOn = (view: GameView, square: string): string => {
 // The opponent is at work on its turn: rolling, deciding or playing. Once the
 // turn is over it still owes the handoff, but only waits for its last move to
 // be seen, and the screen says the turn is over (#232), not that it plays on.
-const boardActivity = (active: boolean, kind: Overlay['kind']) => ({
-  live: active && kind === 'none',
-  voiceLive: active && (kind === 'none' || kind === 'result'),
-});
-
 const botPlaying = (game: Game): boolean =>
   botOwes(game) && game.phase !== 'handoff';
 
@@ -725,6 +730,17 @@ const OWN_SCREENS: {
   about: AboutScreen,
 };
 
+// Results keep the matchup and its final lines visible. Other menus
+// replace the matchup and silence both speakers.
+function boardActivity(active: boolean, kind: Overlay['kind'], game: Game) {
+  const playing = kind === 'none';
+  const result = kind === 'result';
+  return {
+    voiceLive: active && (playing || result),
+    showMenu: !playing && !(result && game.result),
+  };
+}
+
 function matchupThinking(
   options: ScreenOptions,
   searching: boolean,
@@ -744,6 +760,7 @@ function hostSpeechBubble(hostLine: ReturnType<typeof useHostVoice>) {
 }
 
 export const GameScreen = ({
+  presentation,
   options,
   initial,
   onCommit,
@@ -775,9 +792,18 @@ export const GameScreen = ({
   const { activity, active } = useActivity();
   const { width, height } = useWindowDimensions();
   const reduce = React.useCallback(
-    (state: ScreenState, action: ScreenAction) =>
-      screenReducer(state, action, options),
-    [options],
+    (state: ScreenState, action: ScreenAction): ScreenState => {
+      const next = screenReducer(state, action, options);
+      if (
+        presentation?.hotseatRematch &&
+        state.game.phase !== 'ended' &&
+        next.game.phase === 'ended' &&
+        next.game.mode === 'hotseat'
+      )
+        return { ...next, overlay: { kind: 'result', index: 0 } };
+      return next;
+    },
+    [options, presentation],
   );
   const [screenState, dispatch] = React.useReducer(
     reduce,
@@ -818,7 +844,6 @@ export const GameScreen = ({
     guarded,
     pending,
     lastDice,
-    resumable: screenResumable,
   } = screenState;
   React.useEffect(() => {
     dispatch({ kind: 'musicAvailable', available: musicAvailable });
@@ -1204,10 +1229,7 @@ export const GameScreen = ({
     [sounds],
   );
   const stopLine = React.useCallback(() => sounds?.stopLine(), [sounds]);
-  // Lines are picked only while the board is on screen (#202), so a game
-  // waiting behind the home screen says nothing. A bot's last word is said with
-  // the result over the board.
-  const { live, voiceLive } = boardActivity(active, overlay.kind);
+  const { voiceLive, showMenu } = boardActivity(active, overlay.kind, game);
   const voiceLine = useBotVoice(game, level, {
     onVoiceLine: say,
     holdMs: bubbleHoldMs,
@@ -1220,7 +1242,7 @@ export const GameScreen = ({
   // been said, and the next one waits for it. Turned off mid-line, she stops
   // talking and leaves the screen.
   const hostLine = useHostVoice(game, {
-    live,
+    live: voiceLive,
     on: host !== 'off',
     host: host === 'off' ? DEFAULT_HOST : host,
     onVoiceLine: say,
@@ -1250,7 +1272,7 @@ export const GameScreen = ({
   // cursor (screenSpeech.ts). Worked out only while one is on. The screens that
   // take over say their own, and coming back from one opens the menu afresh.
   const reader = useScreenReader();
-  const resumableGame = screenResumable && game.phase !== 'ended';
+  const resumableGame = isResumable(screenState);
   const context: ChoiceContext = {
     game,
     resumableGame,
@@ -1297,6 +1319,8 @@ export const GameScreen = ({
   // The tutorial, the rules and About are screens of their own, with their own
   // state, and this one hands over entirely rather than drawing a board behind.
   if (searchError) throw searchError;
+  if (presentation && overlay.kind === 'home')
+    return <presentation.Home state={screenState} dispatch={dispatch} />;
   if (handsOff(overlay)) {
     const Screen = OWN_SCREENS[overlay.kind];
     return (
@@ -1318,9 +1342,6 @@ export const GameScreen = ({
 
   const size = boardSide(width, height);
   const insets = safeInsets(width, height);
-  // The result of a game against the bot is drawn in the matchup HUD like the
-  // game itself, so the bot's last word shows under its badge (#163).
-  const result = overlay.kind === 'result' ? game.result : null;
   const overMenu = menuLine(game, overlay, resumableGame);
   const isFlipped = flipped(game, turnHotseat);
   const screen = {
@@ -1368,7 +1389,7 @@ export const GameScreen = ({
     <View style={screen}>
       {board}
       <View style={{ flex: 1, height: size, paddingLeft: BOARD_GAP }}>
-        {overlay.kind !== 'none' && !result ? (
+        {showMenu ? (
           <>
             {overMenu ? <ModeLine line={overMenu} /> : null}
             <Panel

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540">
+  <defs>
+    <path id="tower" d="M-13 0v-64l-4-7h34l-4 7V0zM-18-72 0-119 18-72z"/>
+    <g id="lights" fill="#ffdb9c"><path d="M-7-51q2-6 4 0v7h-4zm10 0q2-6 4 0v7H3z"/></g>
+  </defs>
+  <circle cx="602" cy="127" r="76" fill="#ffde9e" opacity=".8"/>
+  <path fill="#655272" d="M0 218 303 104 435 218 533 168 665 207 793 131 847 165 960 100V540H0z"/>
+  <path fill="#393c61" d="M0 267 278 189 490 245 682 144 737 187 769 157 888 204 960 139V540H0z"/>
+  <g fill="#282d50">
+    <g transform="translate(618 162)"><use href="#tower"/><use href="#lights"/><path stroke="#282d50" stroke-width="2" d="M0-117v-26l33 7-33 7" fill="#ac4558"/></g>
+    <g transform="translate(581 178) scale(.8)"><use href="#tower"/><use href="#lights"/></g>
+    <g transform="translate(658 172) scale(.9)"><use href="#tower"/><use href="#lights"/></g>
+    <path d="M566 133h20v-9h9v9h45v-9h9v9h28v69H566z"/>
+    <path d="M0 322 371 294 466 232 530 219 579 159 699 147 798 218 960 182V540H0z"/>
+  </g>
+  <path fill="#12283d" d="M0 256q220 14 496 85t464-87v286H0z"/>
+</svg>

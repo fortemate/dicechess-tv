@@ -38,9 +38,25 @@ const isControl = (target: EventTarget | null) =>
     ['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(target.tagName));
 
 export function installKeyboard(options: KeyboardOptions = {}): () => void {
+  // The key may be released over a different control or with Shift held.
+  const held = new Map<string, string>();
   const down = (event: KeyboardEvent) => {
-    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (
+      event.defaultPrevented ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey ||
+      event.isComposing
+    )
+      return;
+    if (event.key === 'Escape' && document.fullscreenElement) return;
     if (isControl(event.target)) return;
+    // Only the bench can claim shifted letters. Keep Shift+Tab, Shift+M
+    // and other modified keys out of both the remote and the exit handler.
+    if (event.shiftKey) {
+      if (!event.repeat && options.onOther?.(event.key)) event.preventDefault();
+      return;
+    }
     if (!event.repeat && options.onAny?.()) {
       event.preventDefault();
       return;
@@ -48,7 +64,12 @@ export function installKeyboard(options: KeyboardOptions = {}): () => void {
     const button = REMOTE[event.key];
     if (button) {
       event.preventDefault();
+      const code = event.code || event.key;
+      // A DOM button can unmount on keydown. Its repeats belong to the
+      // original press, never to the screen that replaced it.
+      if (event.repeat && held.get(code) !== button) return;
       if (!event.repeat) options.onPress?.(button);
+      held.set(code, button);
       deliver({ eventType: button, eventKeyAction: DOWN });
       return;
     }
@@ -62,9 +83,10 @@ export function installKeyboard(options: KeyboardOptions = {}): () => void {
     if (!event.repeat && options.onOther?.(event.key)) event.preventDefault();
   };
   const up = (event: KeyboardEvent) => {
-    const button = REMOTE[event.key];
-    if (!button || isControl(event.target)) return;
-    event.preventDefault();
+    const code = event.code || event.key;
+    const button = held.get(code);
+    if (!button) return;
+    held.delete(code);
     deliver({ eventType: button, eventKeyAction: UP });
   };
   window.addEventListener('keydown', down);

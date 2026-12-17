@@ -21,7 +21,7 @@ import {
 import { MMKV } from '@amazon-devices/react-native-mmkv';
 import { useKeplerAppStateManager } from '@amazon-devices/react-native-kepler';
 import { useReportFullyDrawn } from '@amazon-devices/kepler-performance-api';
-import { GameScreen } from './GameScreen';
+import { GameScreen, type GameScreenProps } from './GameScreen';
 import { MmkvSnapshotStore } from './mmkvStore';
 import { createSounds, type Sounds } from './sound';
 import {
@@ -92,7 +92,7 @@ const keptAside = (store: MmkvSnapshotStore<Ledger>): boolean => {
   }
 };
 
-export type AppProps = {
+export type AppProps = Pick<GameScreenProps, 'presentation'> & {
   // Injected by tests so a roll is known; the app builds its own from the best
   // random source the device offers.
   options?: ScreenOptions;
@@ -106,6 +106,7 @@ export type AppProps = {
 };
 
 export const App = ({
+  presentation,
   options: injected,
   onState,
   sounds: injectedSounds,
@@ -527,6 +528,7 @@ export const App = ({
         onState={onState}
       >
         <GameScreen
+          presentation={presentation}
           options={options}
           initial={attempt.game}
           onCommit={onCommit}
@@ -554,7 +556,7 @@ export const App = ({
           musicAvailable={musicAvailable}
           // A recovery goes to the menu, never back to the first launch's
           // offer of the tutorial.
-          offerTutorial={offerTutorial && attempt.n === 0}
+          offerTutorial={!presentation && offerTutorial && attempt.n === 0}
           onTutorialOffered={onTutorialOffered}
         />
       </GameBoundary>
