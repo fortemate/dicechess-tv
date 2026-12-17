@@ -1,8 +1,6 @@
 import React from 'react';
-import { createPortal } from 'react-dom';
+import { BoardFrame, Match } from './Table';
 import { Targets, type InputHost } from '../../native/src/directInput';
-
-export const Controls = React.createContext<HTMLElement | null>(null);
 
 // React Native Web forwards click and dataSet to the rendered View.
 // Use the square's own identity, including during the board's flip animation.
@@ -13,6 +11,10 @@ const target = (id: string, onClick: () => void) => ({
 
 export const Input: InputHost = ({
   children,
+  board,
+  lessonDice,
+  page,
+  match,
   square,
   option,
   primary,
@@ -20,7 +22,6 @@ export const Input: InputHost = ({
   back,
   adjust,
 }) => {
-  const footer = React.useContext(Controls);
   return (
     <Targets.Provider
       value={{
@@ -29,10 +30,18 @@ export const Input: InputHost = ({
         primary: primary && target('dice', primary.run),
       }}
     >
-      {children}
-      {footer &&
-        createPortal(
-          <>
+      <div className={board ? 'surface play' : 'surface modal'}>
+        {board && <BoardFrame {...board} />}
+        {match ? (
+          <Match match={match} />
+        ) : (
+          <div key={page} className={'sheet ' + page}>
+            {children}
+          </div>
+        )}
+        {lessonDice && <div className="lesson-dice">{lessonDice}</div>}
+        <footer aria-label="Game controls">
+          <div className="actions">
             <button onClick={() => back()}>Back</button>
             {adjust && (
               <>
@@ -56,9 +65,10 @@ export const Input: InputHost = ({
               </button>
             )}
             {menu && <button onClick={menu}>Menu</button>}
-          </>,
-          footer,
-        )}
+          </div>
+          <span>↑ ↓ ← → Move · Enter Select · Esc Back · M Menu</span>
+        </footer>
+      </div>
     </Targets.Provider>
   );
 };

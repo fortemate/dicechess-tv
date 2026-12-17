@@ -1,13 +1,9 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import { View } from 'react-native';
 import { App } from '../../native/src/App';
-import { THEME } from '../../native/src/theme';
 import { installKeyboard } from './keyboard';
 import { createBotWorker } from './shims/botWorker';
 import { onAppExit } from './shims/kepler';
-import { TV_HEIGHT, TV_WIDTH } from './shims/react-native';
-import { useScale } from './useScale';
 import { flushSync } from 'react-dom';
 import { decodeGame } from '../../src/core/game';
 import { decodeLedger } from '../../src/core/ledger';
@@ -19,17 +15,14 @@ import {
 } from './shims/playerStorage';
 import './player.css';
 
-import { Input, Controls } from './Input';
+import { Input } from './Input';
 import { guardClicks } from './pointer';
 import { Home } from './Home';
 
 const presentation = { Home, Input, hotseatRematch: true };
 
 function Player() {
-  const [controls, setControls] = React.useState<HTMLDivElement | null>(null);
   React.useEffect(guardClicks, []);
-  const host = React.useRef<HTMLElement>(null);
-  const scale = useScale(host);
   const [exited, setExited] = React.useState(false);
 
   React.useEffect(() => {
@@ -42,45 +35,16 @@ function Player() {
     };
   }, [exited]);
 
-  // The player reuses the TV layout until the responsive shell (#599).
   return (
-    <>
-      <main ref={host} style={{ background: THEME.background }}>
-        {exited ? (
-          <button autoFocus onClick={() => setExited(false)}>
-            Return to Dice Chess
-          </button>
-        ) : (
-          <div style={{ zoom: scale }}>
-            <View style={{ width: TV_WIDTH, height: TV_HEIGHT }}>
-              <Controls.Provider value={controls}>
-                <App
-                  createWorker={createBotWorker}
-                  presentation={presentation}
-                />
-              </Controls.Provider>
-            </View>
-          </div>
-        )}
-      </main>
-      {!exited && (
-        <footer aria-label="Game controls">
-          <div className="actions" ref={setControls} />
-          <span>
-            <kbd>↑ ↓ ← →</kbd> Move
-          </span>
-          <span>
-            <kbd>Enter</kbd> Select
-          </span>
-          <span>
-            <kbd>Esc</kbd> Back
-          </span>
-          <span>
-            <kbd>M</kbd> Menu
-          </span>
-        </footer>
+    <main>
+      {exited ? (
+        <button autoFocus onClick={() => setExited(false)}>
+          Return to Dice Chess
+        </button>
+      ) : (
+        <App createWorker={createBotWorker} presentation={presentation} />
       )}
-    </>
+    </main>
   );
 }
 

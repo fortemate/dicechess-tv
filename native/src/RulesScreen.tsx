@@ -152,7 +152,7 @@ export const RulesScreen = ({ Input, onExit, onState }: RulesScreenProps) => {
     </View>
   );
   return Input ? (
-    <Input back={() => onExit()} option={onKey}>
+    <Input page="rules" back={() => onExit()} option={onKey}>
       {content}
     </Input>
   ) : (

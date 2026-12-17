@@ -398,7 +398,7 @@ for (const color of ['White', 'Black']) {
               ),
             ),
         );
-        const board = await p.locator('main > div').first().boundingBox();
+        const board = await p.locator('.squares').boundingBox();
         const footer = await p.locator('footer').boundingBox();
         assert.ok(
           board &&
@@ -406,7 +406,8 @@ for (const color of ['White', 'Black']) {
             board.x >= -1 &&
             board.y >= -1 &&
             board.x + board.width <= width + 1 &&
-            board.y + board.height <= footer.y + 1 &&
+            board.y + board.height <= height + 1 &&
+            board.x + board.width <= footer.x + 1 &&
             footer.y + footer.height <= height + 1,
         );
       }
@@ -432,7 +433,9 @@ for (const bot of [false, true]) {
       const p = await fresh(t);
       await home(p);
       if (bot) await keys(p, 'ArrowDown');
-      const prompt = bot ? 'Choose your opponent' : 'OK: roll three dice';
+      const prompt = bot
+        ? 'Choose your opponent'
+        : 'Select a die or use the button below';
       await p.keyboard.down('Enter');
       await see(p, prompt);
       // A repeat now targets the document because Home has unmounted.
@@ -467,6 +470,9 @@ for (const replace of [false, true]) {
         window.Worker = class extends Original {
           constructor(...args: ConstructorParameters<typeof Worker>) {
             super(...args);
+            document.body.dataset.jobs = String(
+              Number(document.body.dataset.jobs ?? 0) + 1,
+            );
             this.addEventListener(
               'message',
               (e) => {
@@ -490,6 +496,10 @@ for (const replace of [false, true]) {
       await p.getByText('Play a bot', { exact: true }).click();
       await keys(p, 'Enter');
       await p.waitForFunction(() => document.body.dataset.reply === 'ready');
+      const jobs = await p.locator('body').getAttribute('data-jobs');
+      await resize(p, 390, 844);
+      await resize(p, 844, 390);
+      assert.equal(await p.locator('body').getAttribute('data-jobs'), jobs);
       await keys(p, 'm');
       await see(p, 'Resign');
       const pending = await read(p);
@@ -582,6 +592,8 @@ test('tap a promotion after rotating, then capture the king and rematch', async 
   await selected(p, 'a7');
   await p.setViewportSize({ width: 844, height: 390 });
   await hit(p, 'a8').tap();
+  await see(p, 'Rook');
+  await resize(p, 320, 568);
   await p.getByText('Rook', { exact: true }).tap();
   await hit(p, 'a8').tap();
   await hit(p, 'e8').tap();
@@ -736,10 +748,116 @@ test('toolbar focus keeps game shortcuts and native button activation separate',
   await see(p, 'Resign');
   await back.focus();
   await p.keyboard.down('Enter');
-  await see(p, 'OK: roll three dice');
+  await see(p, 'roll three dice');
   await p.keyboard.down('Enter');
   await p.keyboard.up('Enter');
-  assert.ok(
-    await p.getByText('OK: roll three dice', { exact: true }).isVisible(),
+  assert.ok(await p.locator('.primary').isVisible());
+});
+
+async function resize(p: Page, width: number, height: number) {
+  await p.setViewportSize({ width, height });
+  await p.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
   );
+}
+
+async function visibleBox(p: Page, selector: string) {
+  const box = await p.locator(selector).boundingBox();
+  const { width, height } = p.viewportSize()!;
+  assert.ok(
+    box &&
+      box.width > 0 &&
+      box.height > 0 &&
+      box.x >= -1 &&
+      box.y >= -1 &&
+      box.x + box.width <= width + 1 &&
+      box.y + box.height <= height + 1,
+    selector + ' outside ' + width + 'x' + height + ' ' + JSON.stringify(box),
+  );
+  return box;
+}
+
+test('the same flipped board fits phones, split views and tablets through selection and a spent die', async (t) => {
+  const black = nextTurn(rollGame(newGame('hotseat', 'resize'), [4, 4, 4]));
+  const p = await resumeTouch(t, rollGame(black, [1, 1, 1]));
+  await hit(p, 'h7').tap();
+  await selected(p, 'h7');
+  const boardNode = await p.locator('.squares').elementHandle();
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [844, 390],
+    [568, 272],
+    [768, 1024],
+    [1024, 768],
+    [1366, 768],
+    [420, 640],
+  ]) {
+    const snapshot = await read(p);
+    await resize(p, width, height);
+    const board = await visibleBox(p, '.squares');
+    const header = await visibleBox(p, '.rival');
+    assert.ok(header.height >= 44);
+    await visibleBox(p, '.avatar');
+    const dice = await visibleBox(p, '.dice');
+    const actions = await visibleBox(p, '.actions');
+    assert.ok(Math.abs(board.width - board.height) < 1 && board.width >= 240);
+    if (width > height)
+      assert.ok(
+        board.x + board.width <= header.x + 1 &&
+          board.x + board.width <= dice.x + 1,
+      );
+    else
+      assert.ok(
+        header.y + header.height <= board.y + 1 &&
+          board.y + board.height <= dice.y + 1,
+      );
+    assert.ok(dice.y + dice.height <= actions.y + 1);
+    assert.ok(await boardNode!.evaluate((node) => node.isConnected));
+    assert.equal(await read(p), snapshot);
+    if (width === 568) {
+      await selected(p, 'h7');
+      await hit(p, 'h5').tap();
+      await afterMoves(p, 1);
+    }
+    const a = await visibleBox(p, '[data-action="a2"]');
+    const h = await visibleBox(p, '[data-action="h7"]');
+    assert.ok(
+      h.x < a.x && h.y > a.y && Math.abs(8 * h.width - board.width) < 2,
+    );
+    if (decodeGame((await read(p))!).moves.length)
+      assert.match(await p.locator('.meta').innerText(), /1 spent/);
+    else await selected(p, 'h7');
+  }
+  await p.keyboard.press('m');
+  await p.getByText('Settings', { exact: true }).tap();
+  await resize(p, 568, 272);
+  await visibleBox(p, '.actions');
+  await hit(p, 'option-7').scrollIntoViewIfNeeded();
+  await visibleBox(p, '[data-action="option-7"]');
+});
+
+test('lesson dice and roll remain reachable beside scrollable instructions', async (t) => {
+  const p = await fresh(t, true);
+  await home(p);
+  await p.getByText('Learn', { exact: true }).tap();
+  for (const [w, h] of [
+    [320, 568],
+    [568, 272],
+    [768, 1024],
+    [1024, 768],
+  ]) {
+    await resize(p, w, h);
+    await visibleBox(p, '.squares');
+    await visibleBox(p, '.sheet.lesson');
+    const dice = await visibleBox(p, '.lesson-dice');
+    const roll = await visibleBox(p, '.primary');
+    assert.ok(dice.y + dice.height <= roll.y + 1);
+  }
+  await p.locator('.primary').tap();
+  await hit(p, 'a2').tap();
+  await selected(p, 'a2');
 });

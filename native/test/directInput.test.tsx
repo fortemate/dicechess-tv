@@ -5,6 +5,7 @@ import { act } from 'react-test-renderer';
 import {
   Targets,
   type DirectActions,
+  type InputLayout,
   type InputHost,
 } from '../src/directInput';
 import type { HomeProps } from '../src/GameScreen';
@@ -27,7 +28,15 @@ fakeTimers();
 // Exercise the bindings on the actual rendered views. The browser supplies
 // clicks through the same provider; here the renderer invokes them directly.
 const Home = () => null;
-const Input: InputHost = ({ children, square, option, primary }) => (
+const Input: InputHost = ({
+  board,
+  lessonDice,
+  match,
+  children,
+  square,
+  option,
+  primary,
+}) => (
   <Targets.Provider
     value={{
       square: square && ((id) => ({ target: id, tap: () => square(id) })),
@@ -35,6 +44,9 @@ const Input: InputHost = ({ children, square, option, primary }) => (
       primary: primary && { target: 'dice', tap: primary.run },
     }}
   >
+    {board?.node}
+    {lessonDice}
+    {match?.dice}
     {children}
   </Targets.Provider>
 );
@@ -44,8 +56,8 @@ function player() {
     options: fixedOptions({ roll: () => [1, 1, 1] }),
     presentation: { Home, Input, hotseatRematch: true },
   });
-  const controls = (): DirectActions =>
-    root.findByType(Input).props as DirectActions;
+  const controls = (): DirectActions & InputLayout =>
+    root.findByType(Input).props as DirectActions & InputLayout;
   const open = (id: HomeId) =>
     act(() => {
       (root.findByType(Home).props as HomeProps).dispatch({
@@ -108,7 +120,8 @@ test('direct play completes all six lessons, including a retry, pass and closing
   assert.match(text(root), /All lessons done/);
   assert.equal(controls().primary, undefined);
   tap(1);
-  assert.match(text(root), /FRIEND GAME/);
+  assert.equal(controls().match?.game.mode, 'hotseat');
+  assert.equal(controls().primary?.label, 'roll three dice');
 });
 
 test('direct tutorial input ignores premature choices and stray taps', () => {
@@ -145,7 +158,9 @@ test('menu actions work across settings, cancellation and a hotseat rematch', ()
   tap('a2');
   act(controls().back);
   tap('b2');
+  assert.equal(controls().match?.selection, 'b2');
   tap('b4');
+  assert.equal(controls().match?.spent, 1);
   act(controls().menu!);
   tap(6);
   assert.match(text(root), /Settings/);
