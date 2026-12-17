@@ -10,7 +10,7 @@
 // much he says, and his bubble may take the room between. After the last lesson
 // the task gives way to a choice: a first game, or the main menu (#244).
 import React from 'react';
-import type { InputHost } from './directInput';
+import type { DirectActions, InputHost } from './directInput';
 import { View, Text, useWindowDimensions } from 'react-native';
 import { emptyRoll, viewGame } from '../../src/core/game';
 import {
@@ -37,6 +37,7 @@ import {
   initialTutorial,
   tutorialReducer,
   step,
+  type TutorialInput,
   type TutorialState,
 } from './tutorial';
 
@@ -72,6 +73,27 @@ export const hint = (state: TutorialState): string => {
     ? 'Back: put the piece down'
     : 'Back: leave the tutorial';
 };
+
+function lessonAction(state: TutorialState): string {
+  if (state.complete) return 'Continue';
+  if (emptyRoll(state.game)) return 'Pass turn';
+  if (isMissed(step(state), state.game)) return 'Try again';
+  return 'Roll dice';
+}
+
+function lessonControls(
+  state: TutorialState,
+  choosing: boolean,
+  dispatch: React.Dispatch<TutorialInput>,
+): DirectActions {
+  const back = () => dispatch('back');
+  if (state.finished) return { back, option: (choice) => dispatch({ choice }) };
+  if (choosing) return { back, square: (square) => dispatch({ square }) };
+  return {
+    back,
+    primary: { label: lessonAction(state), run: () => dispatch('select') },
+  };
+}
 
 export const TutorialScreen = ({
   Input,
@@ -229,25 +251,5 @@ export const TutorialScreen = ({
     </View>
   );
   if (!Input) return content;
-  const label = state.complete
-    ? 'Continue'
-    : emptyRoll(state.game)
-      ? 'Pass turn'
-      : isMissed(current, state.game)
-        ? 'Try again'
-        : 'Roll dice';
-  return (
-    <Input
-      back={() => onKey('back')}
-      primary={
-        choosing || state.finished
-          ? undefined
-          : { label, run: () => onKey('select') }
-      }
-      option={state.finished ? (choice) => onKey({ choice }) : undefined}
-      square={choosing ? (square) => onKey({ square }) : undefined}
-    >
-      {content}
-    </Input>
-  );
+  return <Input {...lessonControls(state, choosing, onKey)}>{content}</Input>;
 };

@@ -171,54 +171,59 @@ const lessonInput = (
   return boardTutorialInput(state, key, repeat, current);
 };
 
+function closeLesson(state: TutorialState, choice: number): TutorialState {
+  return { ...state, choice, exit: true, next: CLOSING_CHOICES[choice].game };
+}
+
+function onLessonSquare(
+  state: TutorialState,
+  square: BoardFocus['cursor'],
+): TutorialState {
+  if (state.finished || state.complete || state.game.phase !== 'move')
+    return state;
+  if (square === state.focus.selected)
+    return boardTutorialInput(state, 'back', false, step(state));
+  const next = boardTutorialInput(
+    { ...state, focus: { ...state.focus, cursor: square } },
+    'select',
+    false,
+    step(state),
+  );
+  return next.game === state.game &&
+    next.focus.selected === state.focus.selected
+    ? state
+    : next;
+}
+
+function closingInput(state: TutorialState, key: BoardKey): TutorialState {
+  // The closing screen: the arrows walk its choices, wrapping, as they walk a
+  // menu's, and OK takes one. Back and Menu go to the main menu, as its last
+  // choice does.
+  if (key === 'back' || key === 'menu') return { ...state, exit: true };
+  if (key === 'select') return closeLesson(state, state.choice);
+  const length = CLOSING_CHOICES.length;
+  const back = key === 'up' || key === 'left';
+  return {
+    ...state,
+    choice: (state.choice + (back ? -1 : 1) + length) % length,
+  };
+}
+
 export function tutorialReducer(
   state: TutorialState,
   input: TutorialInput,
 ): TutorialState {
-  if (typeof input !== 'string' && 'choice' in input)
-    return state.finished && CLOSING_CHOICES[input.choice]
-      ? tutorialReducer({ ...state, choice: input.choice }, 'select')
-      : state;
-  if (typeof input !== 'string' && 'square' in input) {
-    if (
-      state.exit ||
-      state.finished ||
-      state.complete ||
-      state.game.phase !== 'move'
-    )
-      return state;
-    if (input.square === state.focus.selected)
-      return tutorialReducer(state, 'back');
-    const next = boardTutorialInput(
-      { ...state, focus: { ...state.focus, cursor: input.square } },
-      'select',
-      false,
-      step(state),
-    );
-    return next.game === state.game &&
-      next.focus.selected === state.focus.selected
-      ? state
-      : next;
+  if (state.exit) return state;
+  if (typeof input !== 'string' && 'square' in input)
+    return onLessonSquare(state, input.square);
+  if (typeof input !== 'string' && 'choice' in input) {
+    if (!state.finished || !CLOSING_CHOICES[input.choice]) return state;
+    return closeLesson(state, input.choice);
   }
   const key = typeof input === 'string' ? input : input.key;
   const repeat = typeof input === 'string' ? false : (input.repeat ?? false);
-  if (state.exit) return state;
 
-  // The closing screen: the arrows walk its choices, wrapping, as they walk a
-  // menu's, and OK takes one. Back and Menu go to the main menu, as its last
-  // choice does.
-  if (state.finished) {
-    if (key === 'back' || key === 'menu') return { ...state, exit: true };
-    if (key === 'select')
-      return { ...state, exit: true, next: CLOSING_CHOICES[state.choice].game };
-    const length = CLOSING_CHOICES.length;
-    const back = key === 'up' || key === 'left';
-    return {
-      ...state,
-      choice: (state.choice + (back ? -1 : 1) + length) % length,
-    };
-  }
-
+  if (state.finished) return closingInput(state, key);
   if (state.complete) return completedInput(state, key);
   return lessonInput(state, key, repeat);
 }
