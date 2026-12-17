@@ -51,9 +51,7 @@ const read = (p: Page, key = saved) =>
   p.evaluate((k) => localStorage.getItem(k), key);
 async function home(p: Page) {
   await p.goto(url);
-  await see(p, 'Skip');
-  await keys(p, 'Escape');
-  await see(p, 'Play the computer');
+  await see(p, 'Play a bot');
 }
 async function roll(p: Page) {
   await keys(p, 'Enter', 'Enter');
@@ -92,7 +90,7 @@ test('one writer, handoff after a move, rotation and page restoration', async (t
     ),
   );
   await b.getByText('Try again').click();
-  await see(b, 'Resume game');
+  await see(b, 'Resume');
   await keys(b, 'Enter');
   assert.equal(await read(b), committed);
   await b.getByText('White to play', { exact: false }).first().waitFor();
@@ -104,7 +102,7 @@ test('one writer, handoff after a move, rotation and page restoration', async (t
   await see(a, 'Try again');
   await b.close();
   await a.reload();
-  await see(a, 'Resume game');
+  await see(a, 'Resume');
   assert.equal(await read(a), committed);
   assert.equal(await read(a, 'dicechess-tv-web:' + GAME), 'bench');
 });
@@ -121,7 +119,7 @@ test('completed game is counted once across reloads', async (t) => {
   assert.equal(JSON.parse(counted!).hotseat.black, 1);
   for (let i = 0; i < 2; i++) {
     await p.reload();
-    await see(p, 'Play a friend');
+    await see(p, 'Play together');
     assert.equal(await read(p), done);
     assert.equal(await read(p, ledger), counted);
   }
@@ -134,7 +132,7 @@ test('reload during bot search resumes the same game and completes one turn', as
     localStorage.setItem('dicechess-player:dicechess-tv.playAs.v1', 'b'),
   );
   await p.reload();
-  await see(p, 'Play the computer');
+  await see(p, 'Play a bot');
   // Suppress the reply so reload happens with an outstanding job.
   await p.evaluate(() => {
     const Original = window.Worker;
@@ -150,7 +148,7 @@ test('reload during bot search resumes the same game and completes one turn', as
   await launched;
   const before = JSON.parse((await read(p))!);
   await p.reload();
-  await see(p, 'Resume game');
+  await see(p, 'Resume');
   await keys(p, 'Enter');
   await p.waitForFunction(
     () => document.body.innerText.includes('Black to play'),
@@ -205,10 +203,10 @@ test('quota failure keeps the new turn in memory and the previous save on disk',
       new PageTransitionEvent('pageshow', { persisted: true }),
     );
   });
-  await see(p, 'Resume game');
+  await see(p, 'Resume');
   await p.getByRole('status').waitFor();
   await p.reload();
-  await see(p, 'Resume game');
+  await see(p, 'Resume');
   assert.equal(await read(p), old);
 });
 
@@ -257,7 +255,7 @@ test('Classic resumes Black with two dice and the board turned', async (t) => {
     { key: saved, value: JSON.stringify(game) },
   );
   await p.reload();
-  await see(p, 'Resume game');
+  await see(p, 'Resume');
   await keys(p, 'Enter');
   await p.getByText('Black to play', { exact: false }).first().waitFor();
   const top = await p.locator('[aria-label^="a1"]').first().boundingBox();
@@ -267,3 +265,200 @@ test('Classic resumes Black with two dice and the board turned', async (t) => {
   assert.deepEqual(resumed, game);
   assert.equal(viewGame(resumed).remaining.length, 2);
 });
+
+const resign = async (p: Page) => {
+  await keys(p, 'm', 'ArrowDown', 'Enter', 'ArrowDown', 'Enter');
+  await see(p, 'Rematch');
+  await see(p, 'Main menu');
+};
+
+test('keyboard home, active rule, new preference and hotseat rematch', async (t) => {
+  const p = await fresh(t);
+  await home(p);
+  assert.equal(await p.locator(':focus').innerText(), 'Play together');
+  assert.equal(
+    await p.getByText('Family', { exact: true }).getAttribute('aria-pressed'),
+    'true',
+  );
+  await keys(p, 'ArrowRight');
+  await see(
+    p,
+    'All three dice are random from the first roll. A turn can pass without a move.',
+  );
+  await p.reload();
+  await see(p, 'Play together');
+  await keys(p, 'Enter', 'Enter');
+  await p.waitForFunction(
+    (k) => JSON.parse(localStorage.getItem(k)!).roll.length === 3,
+    saved,
+  );
+  const old = decodeGame((await read(p))!);
+  assert.equal(old.rollPolicy, 'standard');
+  await keys(
+    p,
+    'm',
+    'ArrowDown',
+    'ArrowDown',
+    'ArrowDown',
+    'ArrowDown',
+    'Enter',
+  );
+  await see(p, 'Resume');
+  await keys(p, 'ArrowLeft', 'Enter');
+  assert.deepEqual(decodeGame((await read(p))!), old);
+  await resign(p);
+  await keys(p, 'Enter');
+  await p.waitForFunction(
+    (k) => JSON.parse(localStorage.getItem(k)!).phase === 'roll',
+    saved,
+  );
+  const freshGame = decodeGame((await read(p))!);
+  assert.notEqual(freshGame.id, old.id);
+  assert.equal(freshGame.mode, 'hotseat');
+  assert.equal(freshGame.rollPolicy, 'opening-pawn');
+  await resign(p);
+  await keys(p, 'ArrowDown', 'Enter');
+  await see(p, 'Play together');
+});
+
+for (const color of ['White', 'Black']) {
+  test(
+    'Rolly rematch preserves ' + color + ' and fits after resizing',
+    async (t) => {
+      const p = await fresh(t);
+      await home(p);
+      await keys(p, 'p');
+      if (color === 'Black') await keys(p, 'p');
+      assert.equal(
+        await p
+          .getByRole('button', { name: color, exact: true })
+          .getAttribute('aria-pressed'),
+        'true',
+      );
+      await keys(p, 'ArrowDown', 'Enter', 'Enter');
+      await p.waitForFunction(
+        () => document.body.innerText.includes('to play · you'),
+        undefined,
+        { timeout: 15000 },
+      );
+      if (color === 'White') await keys(p, 'Enter');
+      const previous = decodeGame((await read(p))!);
+      assert.equal(previous.human, color === 'White' ? 'w' : 'b');
+      for (const [width, height] of [
+        [1280, 720],
+        [1366, 768],
+        [1024, 680],
+      ]) {
+        await p.setViewportSize({ width, height });
+        await p.evaluate(
+          () =>
+            new Promise<void>((resolve) =>
+              requestAnimationFrame(() =>
+                requestAnimationFrame(() => resolve()),
+              ),
+            ),
+        );
+        const board = await p.locator('main > div').first().boundingBox();
+        const footer = await p.locator('footer').boundingBox();
+        assert.ok(
+          board &&
+            footer &&
+            board.x >= -1 &&
+            board.y >= -1 &&
+            board.x + board.width <= width + 1 &&
+            board.y + board.height <= footer.y + 1 &&
+            footer.y + footer.height <= height + 1,
+        );
+      }
+      await resign(p);
+      await keys(p, 'Enter');
+      await p.waitForFunction(
+        ([k, id]) => JSON.parse(localStorage.getItem(k)!).id !== id,
+        [saved, previous.id],
+      );
+      const next = decodeGame((await read(p))!);
+      assert.equal(next.mode, previous.mode);
+      assert.equal(next.colour, previous.colour);
+      assert.equal(next.human, previous.human);
+    },
+  );
+}
+
+// Hold a real reply at the worker boundary. No production timing overrides.
+for (const replace of [false, true]) {
+  test(
+    'a late reply after blur and pause ' +
+      (replace ? 'cannot affect a replacement' : 'continues once after resume'),
+    async (t) => {
+      const p = await fresh(t);
+      await home(p);
+      await p.evaluate(() => {
+        const Original = window.Worker;
+        window.Worker = class extends Original {
+          constructor(...args: ConstructorParameters<typeof Worker>) {
+            super(...args);
+            this.addEventListener(
+              'message',
+              (e) => {
+                e.stopImmediatePropagation();
+                document.body.dataset.reply = 'ready';
+                window.addEventListener(
+                  'deliver',
+                  () =>
+                    this.dispatchEvent(
+                      new MessageEvent('message', { data: e.data }),
+                    ),
+                  { once: true },
+                );
+              },
+              { once: true },
+            );
+          }
+        };
+      });
+      await p.getByText('Black', { exact: true }).click();
+      await p.getByText('Play a bot', { exact: true }).click();
+      await keys(p, 'Enter');
+      await p.waitForFunction(() => document.body.dataset.reply === 'ready');
+      await keys(p, 'm');
+      await see(p, 'Resign');
+      const pending = await read(p);
+      if (replace) {
+        await keys(p, 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter');
+        await see(p, 'Resume');
+        await keys(p, 'ArrowDown', 'Enter', 'ArrowDown', 'Enter');
+        await p.waitForFunction(
+          (k) => JSON.parse(localStorage.getItem(k)!).mode === 'hotseat',
+          saved,
+        );
+      }
+      const current = await read(p);
+      await p.evaluate(() => {
+        window.dispatchEvent(new Event('blur'));
+        window.dispatchEvent(new Event('deliver'));
+        window.dispatchEvent(new Event('focus'));
+      });
+      await p.waitForTimeout(750);
+      assert.equal(await read(p), current);
+      if (replace) {
+        assert.notEqual(current, pending);
+        await keys(p, 'Enter');
+        await p.waitForFunction(
+          (k) => JSON.parse(localStorage.getItem(k)!).revision === 1,
+          saved,
+        );
+        assert.equal(decodeGame((await read(p))!).mode, 'hotseat');
+      } else {
+        await keys(p, 'Enter');
+        await p.waitForFunction(
+          () => document.body.innerText.includes('Black to play'),
+          undefined,
+          { timeout: 15000 },
+        );
+        const game = decodeGame((await read(p))!);
+        assert.equal(game.turn, 2);
+        assert.equal(game.id, decodeGame(pending!).id);
+      }
+    },
+  );
+}

@@ -111,7 +111,16 @@ function searchFailure(error: unknown): Error {
   return error instanceof Error ? error : new Error(String(error));
 }
 
+export type HomeProps = {
+  state: ScreenState;
+  dispatch: React.Dispatch<ScreenAction>;
+};
+
 export type GameScreenProps = {
+  presentation?: {
+    Home: React.ComponentType<HomeProps>;
+    hotseatRematch: boolean;
+  };
   options: ScreenOptions;
   // A game to resume, read before the first render so the board never shows a
   // fresh position that is about to be replaced.
@@ -744,6 +753,7 @@ function hostSpeechBubble(hostLine: ReturnType<typeof useHostVoice>) {
 }
 
 export const GameScreen = ({
+  presentation,
   options,
   initial,
   onCommit,
@@ -775,9 +785,18 @@ export const GameScreen = ({
   const { activity, active } = useActivity();
   const { width, height } = useWindowDimensions();
   const reduce = React.useCallback(
-    (state: ScreenState, action: ScreenAction) =>
-      screenReducer(state, action, options),
-    [options],
+    (state: ScreenState, action: ScreenAction): ScreenState => {
+      const next = screenReducer(state, action, options);
+      if (
+        presentation?.hotseatRematch &&
+        state.game.phase !== 'ended' &&
+        next.game.phase === 'ended' &&
+        next.game.mode === 'hotseat'
+      )
+        return { ...next, overlay: { kind: 'result', index: 0 } };
+      return next;
+    },
+    [options, presentation],
   );
   const [screenState, dispatch] = React.useReducer(
     reduce,
@@ -1297,6 +1316,8 @@ export const GameScreen = ({
   // The tutorial, the rules and About are screens of their own, with their own
   // state, and this one hands over entirely rather than drawing a board behind.
   if (searchError) throw searchError;
+  if (presentation && overlay.kind === 'home')
+    return <presentation.Home state={screenState} dispatch={dispatch} />;
   if (handsOff(overlay)) {
     const Screen = OWN_SCREENS[overlay.kind];
     return (

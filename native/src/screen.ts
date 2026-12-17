@@ -164,6 +164,9 @@ const autoSelected = (
 // It also learns whether the build has music at all, which the app finds out
 // after launch.
 export type ScreenAction =
+  | { kind: 'homeChoice'; id: HomeId }
+  | { kind: 'opening'; family: boolean }
+  | { kind: 'playAs'; choice: PlayAs }
   | { kind: 'key'; key: BoardKey; repeat?: boolean }
   // A game started from outside the menus: the tutorial's last screen offers
   // one against Rolly or a friend (#244).
@@ -1270,6 +1273,25 @@ export function screenReducer(
   action: ScreenAction,
   options: ScreenOptions,
 ): ScreenState {
+  // Direct menu actions share the same confirmation and launch paths as OK.
+  // Ignore events from a menu that has already closed.
+  if (action.kind === 'homeChoice') {
+    if (state.overlay.kind !== 'home') return state;
+    const index = homeItems(isResumable(state)).findIndex(
+      (item) => item.id === action.id,
+    );
+    return index < 0
+      ? state
+      : onHome(state, { kind: 'home', index }, 'select', options);
+  }
+  if (action.kind === 'opening')
+    return state.overlay.kind === 'home'
+      ? { ...state, firstTurnPawn: action.family }
+      : state;
+  if (action.kind === 'playAs')
+    return state.overlay.kind === 'home'
+      ? { ...state, playAs: action.choice }
+      : state;
   if (action.kind === 'bot') return botStep(state, options, action.reply);
   if (action.kind === 'auto')
     return autoSelected(state, action.revision, action.selected);

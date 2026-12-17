@@ -19,6 +19,10 @@ import {
 } from './shims/playerStorage';
 import './player.css';
 
+import { Home } from './Home';
+
+const presentation = { Home, hotseatRematch: true };
+
 function Player() {
   const host = React.useRef<HTMLElement>(null);
   const scale = useScale(host);
@@ -36,19 +40,37 @@ function Player() {
 
   // The keyboard build reuses the TV layout until the responsive shell (#599).
   return (
-    <main ref={host} style={{ background: THEME.background }}>
-      {exited ? (
-        <button autoFocus onClick={() => setExited(false)}>
-          Return to Dice Chess
-        </button>
-      ) : (
-        <div style={{ zoom: scale }}>
-          <View style={{ width: TV_WIDTH, height: TV_HEIGHT }}>
-            <App createWorker={createBotWorker} />
-          </View>
-        </div>
+    <>
+      <main ref={host} style={{ background: THEME.background }}>
+        {exited ? (
+          <button autoFocus onClick={() => setExited(false)}>
+            Return to Dice Chess
+          </button>
+        ) : (
+          <div style={{ zoom: scale }}>
+            <View style={{ width: TV_WIDTH, height: TV_HEIGHT }}>
+              <App createWorker={createBotWorker} presentation={presentation} />
+            </View>
+          </div>
+        )}
+      </main>
+      {!exited && (
+        <footer aria-label="Keyboard controls">
+          <span>
+            <kbd>↑ ↓ ← →</kbd> Move
+          </span>
+          <span>
+            <kbd>Enter</kbd> Select
+          </span>
+          <span>
+            <kbd>Esc</kbd> Back
+          </span>
+          <span>
+            <kbd>M</kbd> Menu
+          </span>
+        </footer>
       )}
-    </main>
+    </>
   );
 }
 
