@@ -4,8 +4,11 @@
   overflow: auto;
   box-sizing: border-box;
   background:
+    var(--garland, none) center top/auto clamp(42px, 8cqh, 78px) repeat-x,
+    var(--flakes, none) center/139px 107px,
+    var(--snow, none) center/91px 83px,
     linear-gradient(90deg, #081c2c 2%, #092032ca 32%, #10293925 85%),
-    url('./castle.svg') center/cover,
+    url('./castle.svg') var(--castle-position, center) / cover,
     radial-gradient(ellipse at 68% 47%, #f8b071, #7b5980 36%, #233358 77%);
   display: flex;
   align-items: safe center;
@@ -178,7 +181,7 @@
     flex-direction: column;
     align-items: center;
     gap: 20px;
-    background-position: 65% center;
+    --castle-position: 65% center;
   }
   .lobby-left,
   .setup {
@@ -188,5 +191,20 @@
 @media (pointer: coarse) {
   .hint {
     display: none;
+  }
+}
+
+.lobby.winter {
+  --flakes: radial-gradient(
+    circle at 23% 29%,
+    #fffbddaa 1.5px,
+    transparent 2.2px
+  );
+  --snow: radial-gradient(circle at 80% 60%, #c2e9ff99 1px, transparent 1.7px);
+}
+@container (height >= 720px) {
+  .lobby.winter {
+    --garland: url('./winter.svg');
+    padding-top: clamp(48px, 8cqh, 78px);
   }
 }

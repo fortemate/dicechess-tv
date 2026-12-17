@@ -15,13 +15,73 @@ import {
 } from './shims/playerStorage';
 import './player.css';
 
+import { Master } from './Mute';
+import { createPlayerAudio } from './shims/playerAudio';
 import { Input } from './Input';
 import { guardClicks } from './pointer';
 import { Home } from './Home';
 
 const presentation = { Home, Input, hotseatRematch: true };
 
-function Player() {
+const MUTE = 'masterMute.v1';
+
+function Game({ store }: { store: PlayerStorage }) {
+  const [muted, setMuted] = React.useState(
+    () => store.getString(MUTE) === 'on',
+  );
+  const [audio] = React.useState(() => createPlayerAudio(muted));
+  React.useLayoutEffect(() => {
+    const gesture = (e: Event) => {
+      if (
+        !e.isTrusted ||
+        (e.target instanceof Element && e.target.closest('.mute'))
+      )
+        return;
+      if (
+        e instanceof KeyboardEvent &&
+        (e.repeat ||
+          e.metaKey ||
+          e.ctrlKey ||
+          e.altKey ||
+          ![
+            'Enter',
+            ' ',
+            'ArrowUp',
+            'ArrowDown',
+            'ArrowLeft',
+            'ArrowRight',
+          ].includes(e.key))
+      )
+        return;
+      audio.unlock();
+    };
+    document.addEventListener('keydown', gesture, true);
+    document.addEventListener('click', gesture, true);
+    return () => {
+      document.removeEventListener('keydown', gesture, true);
+      document.removeEventListener('click', gesture, true);
+      audio.dispose();
+    };
+  }, [audio]);
+  const toggle = (event: React.MouseEvent) => {
+    audio.setMute(!muted);
+    if (muted && event.isTrusted) audio.unlock();
+    setMuted(!muted);
+    store.write(MUTE, muted ? 'off' : 'on');
+  };
+  return (
+    <Master.Provider value={{ muted, toggle }}>
+      <App
+        createWorker={createBotWorker}
+        presentation={presentation}
+        sounds={audio.sounds}
+        music={audio.music}
+      />
+    </Master.Provider>
+  );
+}
+
+function Player({ store }: { store: PlayerStorage }) {
   React.useEffect(guardClicks, []);
   const [exited, setExited] = React.useState(false);
 
@@ -42,7 +102,7 @@ function Player() {
           Return to Dice Chess
         </button>
       ) : (
-        <App createWorker={createBotWorker} presentation={presentation} />
+        <Game store={store} />
       )}
     </main>
   );
@@ -109,7 +169,7 @@ function Session({ store }: { store: PlayerStorage }) {
           </section>
         </main>
       ) : (
-        <Player />
+        <Player store={store} />
       )}
     </div>
   );

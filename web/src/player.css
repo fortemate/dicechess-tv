@@ -389,3 +389,22 @@ section button {
     font-size: 16px;
   }
 }
+
+.lobby .mute {
+  font-size: 15px;
+  padding: 6px 10px;
+}
+.mute[aria-pressed='true'] {
+  color: #ffe2aa;
+  border-color: #efb565;
+}
+@container (width < 400px) or ((orientation:landscape) and (width < 740px)) {
+  .actions button {
+    padding: 4px 5px;
+    font-size: 14px;
+  }
+  .actions .primary {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}

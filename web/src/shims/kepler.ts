@@ -92,9 +92,31 @@ const appStateManager = {
           document.removeEventListener('visibilitychange', listener),
       };
     }
-    const listener = () => callback(currentState());
+    // Vega treats focus as a full return. Some browsers deliver it while
+    // the page is still hidden. Defer that signal until visibility catches up.
+    let pending = false;
+    const listener = () => {
+      pending = name === 'focus' && currentState() === 'background';
+      if (!pending) callback(currentState());
+    };
+    const visible = () => {
+      if (pending && currentState() === 'active') listener();
+    };
+    const cancel = () => {
+      pending = false;
+    };
     window.addEventListener(name, listener);
-    return { remove: () => window.removeEventListener(name, listener) };
+    if (name === 'focus') {
+      document.addEventListener('visibilitychange', visible);
+      window.addEventListener('blur', cancel);
+    }
+    return {
+      remove() {
+        window.removeEventListener(name, listener);
+        document.removeEventListener('visibilitychange', visible);
+        window.removeEventListener('blur', cancel);
+      },
+    };
   },
 };
 
