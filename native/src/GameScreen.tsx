@@ -772,6 +772,66 @@ function hostSpeechBubble(hostLine: ReturnType<typeof useHostVoice>) {
   ) : undefined;
 }
 
+// Separate the responsive host's menu and live board from the TV panel.
+// Both read the same committed screen state and dispatch through direct().
+function directTable({
+  direct,
+  screenState,
+  state,
+  showMenu,
+  overMenu,
+  panel,
+  board,
+  size,
+  caption,
+  choosing,
+  automatic,
+}: {
+  direct: (content: React.ReactNode, layout: InputLayout) => React.ReactNode;
+  screenState: ScreenState;
+  state: GameView;
+  showMenu: boolean;
+  overMenu: string | null;
+  panel: React.ReactElement;
+  board: React.ReactElement;
+  size: number;
+  caption?: string;
+  choosing: boolean;
+  automatic: boolean;
+}) {
+  const { game, focus, lastDice, host } = screenState;
+  if (showMenu || game.result)
+    return direct(
+      <>
+        {overMenu && <ModeLine line={overMenu} />}
+        {!showMenu && <Status game={game} view={state} />}
+        {panel}
+      </>,
+      { page: 'menu' },
+    );
+  const { dice, side } = displayedDice(game, state, lastDice);
+  const pickPrompt = focus.selected
+    ? 'Choose a destination for the ' + pieceOn(state, focus.selected)
+    : 'Choose a piece to pick up';
+  return direct(null, {
+    board: { node: board, side: drawnSide(size) },
+    match: {
+      game,
+      host,
+      caption: caption,
+      headline: headline(game, state),
+      prompt:
+        choosing && !automatic
+          ? pickPrompt
+          : promptFor(game, state, focus.selected, automatic),
+      selection: focus.selected,
+      dice: <Dice dice={dice} side={side} size={52} />,
+      spent: dice.filter((die) => die.spent).length,
+      note: emptyRoll(game) ? NO_MOVE_LINE : undefined,
+    },
+  });
+}
+
 export const GameScreen = ({
   presentation,
   options,
@@ -1455,38 +1515,20 @@ export const GameScreen = ({
       pressed={pressed}
     />
   );
-  if (Input) {
-    if (showMenu || game.result)
-      return direct(
-        <>
-          {overMenu && <ModeLine line={overMenu} />}
-          {!showMenu && <Status game={game} view={state} />}
-          {panel}
-        </>,
-        { page: 'menu' },
-      );
-    const { dice, side } = displayedDice(game, state, lastDice);
-    const pickPrompt = focus.selected
-      ? 'Choose a destination for the ' + pieceOn(state, focus.selected)
-      : 'Choose a piece to pick up';
-    return direct(null, {
-      board: { node: board, side: drawnSide(size) },
-      match: {
-        game,
-        host,
-        caption: voiceLine?.text ?? hostLine?.text,
-        headline: headline(game, state),
-        prompt:
-          choosing && auto === null
-            ? pickPrompt
-            : promptFor(game, state, focus.selected, auto !== null),
-        selection: focus.selected,
-        dice: <Dice dice={dice} side={side} size={52} />,
-        spent: dice.filter((die) => die.spent).length,
-        note: emptyRoll(game) ? NO_MOVE_LINE : undefined,
-      },
+  if (Input)
+    return directTable({
+      direct,
+      screenState,
+      state,
+      showMenu,
+      overMenu,
+      panel,
+      board,
+      size,
+      caption: voiceLine?.text ?? hostLine?.text,
+      choosing,
+      automatic: auto !== null,
     });
-  }
   return (
     <View style={screen}>
       {board}
