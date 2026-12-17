@@ -141,7 +141,14 @@ final DFEN, revision and outcome. Bot moves are replayed without running a
 new search. Verification checks consistency and cannot authenticate the author.
 The second command requires a finished game and prints the
 [Analytics GameIngest payload](https://github.com/fortemate/dicechess-analytics/blob/cace114db63a2f2e9bbcfcd900ff9baee34c79c8/docs/src/content/docs/ingestion.md)
-for a future trusted writer. Neither command makes network requests.
+for a future trusted writer. The [CLI](test/verify-replay.ts)
+reads a local file and writes to the terminal without network requests.
+
+The [replay tests](test/replay.test.ts) exercise engine verification and
+rejection of inconsistent files. The [browser tests](test/recovery.browser.ts)
+check the downloaded file, simulated share cancellation and retry, and deletion.
+Native sharing on physical phones still needs verification in
+[#587](https://github.com/fortemate/dicechess-tv/issues/587).
 
 The file uses a random game UUID. The local save key and player identities
 stay out of the export. Both rules use `mode: classic` (no doubling). Family
