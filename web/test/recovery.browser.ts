@@ -1102,3 +1102,57 @@ test('holiday lights are limited to the launch season and Home', async (t) => {
   await home(p);
   assert.equal(await p.locator('.winter').count(), 0);
 });
+
+for (const pending of [true, false]) {
+  test(
+    'a move ' +
+      (pending ? 'cancels pending' : 'preserves playing') +
+      ' dice audio',
+    async (t) => {
+      const p = await fresh(t);
+      await p.addInitScript((hold) => {
+        localStorage.setItem('dicechess-player:dicechess-tv.voices.v1', 'off');
+        AudioContext.prototype.decodeAudioData = async function () {
+          document.body.dataset.dice = 'decoding';
+          if (hold)
+            await new Promise<void>((resolve) =>
+              window.addEventListener('release-dice', () => resolve(), {
+                once: true,
+              }),
+            );
+          return this.createBuffer(1, this.sampleRate * 3, this.sampleRate);
+        };
+        const start = AudioBufferSourceNode.prototype.start;
+        AudioBufferSourceNode.prototype.start = function (...args) {
+          document.body.dataset.dice = 'playing';
+          this.addEventListener(
+            'ended',
+            () => (document.body.dataset.dice = 'ended'),
+          );
+          return start.apply(this, args);
+        };
+        const stop = AudioBufferSourceNode.prototype.stop;
+        AudioBufferSourceNode.prototype.stop = function (...args) {
+          document.body.dataset.dice = 'stopped';
+          return stop.apply(this, args);
+        };
+      }, pending);
+      await home(p);
+      await roll(p);
+      await p.waitForFunction(
+        (state) => document.body.dataset.dice === state,
+        pending ? 'decoding' : 'playing',
+      );
+      await keys(p, 'Enter', 'Enter');
+      await afterMoves(p, 1);
+      const state = await p.evaluate(async () => {
+        window.dispatchEvent(new Event('release-dice'));
+        await new Promise<void>((resolve) =>
+          requestAnimationFrame(() => resolve()),
+        );
+        return document.body.dataset.dice;
+      });
+      assert.equal(state, pending ? 'decoding' : 'playing');
+    },
+  );
+}

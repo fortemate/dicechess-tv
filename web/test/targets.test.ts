@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { build, type UserConfig } from 'vite';
@@ -45,7 +46,10 @@ async function bundle(config: UserConfig) {
 function approvedAudio() {
   const read = (name: string) =>
     JSON.parse(
-      readFileSync(new URL('../../native/' + name, import.meta.url), 'utf8'),
+      readFileSync(
+        fileURLToPath(new URL('../../native/' + name, import.meta.url)),
+        'utf8',
+      ),
     );
   const sounds = read('sounds/sounds.lock.json').packs;
   const voices = read('voices/voices.json').packs;

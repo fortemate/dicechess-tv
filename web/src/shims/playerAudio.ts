@@ -24,6 +24,7 @@ const urls = import.meta.glob<string>(
 type Channel = 'voice' | 'board' | 'dice' | 'result';
 type Clip = {
   abort: AbortController;
+  started: boolean;
   timer?: number;
   source?: AudioScheduledSourceNode;
   gain?: GainNode;
@@ -131,7 +132,7 @@ export function createPlayerAudio(initialMute: boolean) {
     stop(key);
     const ctx = context;
     if (!ctx || blocked()) return;
-    const clip: Clip = { abort: new AbortController() };
+    const clip: Clip = { abort: new AbortController(), started: false };
     clips.set(key, clip);
     const current = () => clips.get(key) === clip;
     const finish = () => {
@@ -185,6 +186,7 @@ export function createPlayerAudio(initialMute: boolean) {
           else finish();
         };
         clip.source.start();
+        clip.started = true;
         if (key === 'board') clip.source.stop(ctx.currentTime + 0.1);
       } catch {
         if (current()) stop(key);
@@ -237,7 +239,11 @@ export function createPlayerAudio(initialMute: boolean) {
   }
   const sounds: Sounds = {
     play(cues) {
-      stop('result');
+      // A committed step supersedes queued effects, even on a silent move.
+      // Speech follows its own timeline. Let audible effects finish.
+      for (const [key, clip] of clips) {
+        if (key !== 'voice' && !clip.started) stop(key);
+      }
       if (!effects) return;
       for (const cue of cues) {
         if (

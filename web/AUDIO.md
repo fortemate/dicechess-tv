@@ -20,6 +20,13 @@ and four music roles. Review new files and permissions before changing it.
 
 ## Playback and recovery
 
+The [browser recovery suite](test/recovery.browser.ts) exercises the built
+player in headless Chrome and Playwright WebKit. It simulates blur and focus,
+hidden tabs, pagehide and pageshow, denied playback, missing clips and late
+audio decodes. It also checks that a move cancels a pending dice sound while
+a sound already playing can finish. Real calls, screen locks and device
+audio output require the [physical checks below](#physical-device-checks).
+
 A trusted click, tap or game key unlocks one audio context. The soundtrack
 uses one streaming element and loops the full track for the current role.
 Short effects and speech load on demand. New speech replaces the old line
