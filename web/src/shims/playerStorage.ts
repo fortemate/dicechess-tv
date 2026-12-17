@@ -6,9 +6,9 @@ export const GAME = 'dicechess-tv.game.v2';
 export const LEDGER = 'dicechess-tv.ledger.v1';
 
 export class PlayerStorage {
-  private values = new Map<string, string>();
+  private readonly values = new Map<string, string>();
   private disk?: Storage;
-  private listeners = new Set<() => void>();
+  private readonly listeners = new Set<() => void>();
 
   constructor(disk?: Storage) {
     if (!disk) return;
