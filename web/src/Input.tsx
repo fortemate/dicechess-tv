@@ -1,3 +1,4 @@
+import { RecordButton } from './Records';
 import { Mute } from './Mute';
 import React from 'react';
 import { BoardFrame, Match } from './Table';
@@ -93,6 +94,7 @@ export const Input: InputHost = ({
             )}
             {menu && <button onClick={menu}>Menu</button>}
             <Mute />
+            {page === 'menu' && !adjust && <RecordButton />}
           </div>
           <span>↑ ↓ ← → Move · Enter Select · Esc Back · M Menu</span>
         </footer>

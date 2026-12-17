@@ -1,3 +1,4 @@
+import { RecordButton } from './Records';
 import { Mute } from './Mute';
 import React from 'react';
 import type { HomeProps } from '../../native/src/GameScreen';
@@ -107,6 +108,7 @@ export function Home({ state, dispatch }: HomeProps) {
             </button>
           ))}
           <Mute />
+          <RecordButton />
         </div>
       </div>
       <div className="setup">
