@@ -164,6 +164,8 @@ const autoSelected = (
 // It also learns whether the build has music at all, which the app finds out
 // after launch.
 export type ScreenAction =
+  | { kind: 'square'; square: Square; game: Game }
+  | { kind: 'option'; overlay: Overlay; index: number }
   | { kind: 'homeChoice'; id: HomeId }
   | { kind: 'opening'; family: boolean }
   | { kind: 'playAs'; choice: PlayAs }
@@ -1268,28 +1270,109 @@ const onBoard = (
   return { ...played(state, next), lastDice };
 };
 
+// Validate direct choices before handing them to the same handlers as OK.
+function optionCount(overlay: Overlay, state: ScreenState): number {
+  switch (overlay.kind) {
+    case 'opponent':
+      return OPPONENTS.length;
+    case 'promotion':
+      return overlay.moves.length;
+    case 'settings':
+      return settingsItems(state).length;
+    case 'colour':
+      return colourOptions.length;
+    case 'menu':
+      return menuItems(state.game).length;
+    case 'confirm':
+      return confirmItems.length;
+    case 'result':
+      return resultItems.length;
+    default:
+      return 0;
+  }
+}
+
+function onSquare(
+  state: ScreenState,
+  action: Extract<ScreenAction, { kind: 'square' }>,
+): ScreenState {
+  const { game, focus } = state;
+  if (
+    action.game !== game ||
+    state.overlay.kind !== 'none' ||
+    game.phase !== 'move' ||
+    botOwes(game)
+  )
+    return state;
+  const { square } = action;
+  if (square === focus.selected)
+    return onMove({ ...state, autoStopped: game.revision }, 'back', false);
+  const next = onOwnMove(
+    { ...state, focus: { ...focus, cursor: square } },
+    'select',
+    false,
+  );
+  // boardInput leaves the supplied focus untouched for a non-choice.
+  return next.game === game &&
+    next.overlay === state.overlay &&
+    next.focus.selected === focus.selected
+    ? state
+    : next;
+}
+
+function onOption(
+  state: ScreenState,
+  action: Extract<ScreenAction, { kind: 'option' }>,
+  options: ScreenOptions,
+): ScreenState {
+  const { overlay, index } = action;
+  if (
+    overlay !== state.overlay ||
+    !('index' in overlay) ||
+    !Number.isInteger(index) ||
+    index < 0
+  )
+    return state;
+  if (index >= optionCount(overlay, state)) return state;
+  return onScreenKey(
+    { ...state, overlay: { ...overlay, index } },
+    { kind: 'key', key: 'select' },
+    options,
+  );
+}
+
+// Ignore direct choices from a home screen that has already closed.
+function onHomeAction(
+  state: ScreenState,
+  action: Extract<ScreenAction, { kind: 'opening' | 'playAs' | 'homeChoice' }>,
+  options: ScreenOptions,
+): ScreenState {
+  if (state.overlay.kind !== 'home') return state;
+  if (action.kind === 'opening')
+    return { ...state, firstTurnPawn: action.family };
+  if (action.kind === 'playAs') return { ...state, playAs: action.choice };
+  const index = homeItems(isResumable(state)).findIndex(
+    (item) => item.id === action.id,
+  );
+  return index < 0
+    ? state
+    : onHome(state, { kind: 'home', index }, 'select', options);
+}
+
 export function screenReducer(
   state: ScreenState,
   action: ScreenAction,
   options: ScreenOptions,
 ): ScreenState {
-  // Direct menu actions share the same confirmation and launch paths as OK.
-  // Ignore events from a menu that has already closed.
   switch (action.kind) {
+    case 'square':
+      return onSquare(state, action);
+    case 'option':
+      return onOption(state, action, options);
     case 'opening':
     case 'playAs':
-    case 'homeChoice': {
-      if (state.overlay.kind !== 'home') return state;
-      if (action.kind === 'opening')
-        return { ...state, firstTurnPawn: action.family };
-      if (action.kind === 'playAs') return { ...state, playAs: action.choice };
-      const index = homeItems(isResumable(state)).findIndex(
-        (item) => item.id === action.id,
-      );
-      return index < 0
-        ? state
-        : onHome(state, { kind: 'home', index }, 'select', options);
-    }
+    case 'homeChoice':
+      return onHomeAction(state, action, options);
     case 'bot':
       return botStep(state, options, action.reply);
     case 'auto':

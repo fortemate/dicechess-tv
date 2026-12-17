@@ -10,6 +10,7 @@
 // much he says, and his bubble may take the room between. After the last lesson
 // the task gives way to a choice: a first game, or the main menu (#244).
 import React from 'react';
+import type { DirectActions, InputHost } from './directInput';
 import { View, Text, useWindowDimensions } from 'react-native';
 import { emptyRoll, viewGame } from '../../src/core/game';
 import {
@@ -36,10 +37,12 @@ import {
   initialTutorial,
   tutorialReducer,
   step,
+  type TutorialInput,
   type TutorialState,
 } from './tutorial';
 
 export type TutorialScreenProps = {
+  Input?: InputHost;
   // Leaving, with the game chosen on the closing screen to start, if any.
   onExit: (next: GameChoice | null) => void;
   // Diagnostic seam for device checks, as on the game screen.
@@ -71,7 +74,29 @@ export const hint = (state: TutorialState): string => {
     : 'Back: leave the tutorial';
 };
 
+function lessonAction(state: TutorialState): string {
+  if (state.complete) return 'Continue';
+  if (emptyRoll(state.game)) return 'Pass turn';
+  if (isMissed(step(state), state.game)) return 'Try again';
+  return 'Roll dice';
+}
+
+function lessonControls(
+  state: TutorialState,
+  choosing: boolean,
+  dispatch: React.Dispatch<TutorialInput>,
+): DirectActions {
+  const back = () => dispatch('back');
+  if (state.finished) return { back, option: (choice) => dispatch({ choice }) };
+  if (choosing) return { back, square: (square) => dispatch({ square }) };
+  return {
+    back,
+    primary: { label: lessonAction(state), run: () => dispatch('select') },
+  };
+}
+
 export const TutorialScreen = ({
+  Input,
   onExit,
   onState,
   voice,
@@ -143,7 +168,7 @@ export const TutorialScreen = ({
     : tutorLinesAt(current, state.game, state.complete);
   useTutorialVoice(voice, lines);
 
-  return (
+  const content = (
     <View
       style={{
         flex: 1,
@@ -186,6 +211,7 @@ export const TutorialScreen = ({
             {CLOSING_CHOICES.map(({ label }, i) => (
               <Option
                 key={label}
+                index={i}
                 label={label}
                 focused={i === state.choice}
                 pressed={pressed}
@@ -224,4 +250,6 @@ export const TutorialScreen = ({
       </View>
     </View>
   );
+  if (!Input) return content;
+  return <Input {...lessonControls(state, choosing, onKey)}>{content}</Input>;
 };

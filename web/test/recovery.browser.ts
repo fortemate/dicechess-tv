@@ -38,8 +38,8 @@ after(async () => {
   await server?.close();
 });
 
-async function fresh(t: TestContext) {
-  const context = await browser.newContext();
+async function fresh(t: TestContext, hasTouch = false) {
+  const context = await browser.newContext({ hasTouch });
   t.after(() => context.close());
   context.setDefaultTimeout(6000);
   return context.newPage();
@@ -545,3 +545,201 @@ for (const replace of [false, true]) {
     },
   );
 }
+
+const selected = (p: Page, id: string) =>
+  p.locator('[data-action="' + id + '"][aria-label*="picked up"]').waitFor();
+const afterMoves = (p: Page, count: number) =>
+  p.waitForFunction(
+    ({ key, count }) =>
+      JSON.parse(localStorage.getItem(key)!).moves.length === count,
+    { key: saved, count },
+  );
+const hit = (p: Page, id: string) =>
+  p.locator('[data-action="' + id + '"]').first();
+async function resumeTouch(t: TestContext, game: ReturnType<typeof newGame>) {
+  const p = await fresh(t, true);
+  await p.setViewportSize({ width: 390, height: 844 });
+  await home(p);
+  await p.evaluate(
+    ({ key, value }) => {
+      localStorage.setItem(key, value);
+      localStorage.setItem('dicechess-player:dicechess-tv.turnBoard.v1', 'on');
+    },
+    { key: saved, value: JSON.stringify(game) },
+  );
+  await p.reload();
+  await p.getByText('Resume', { exact: true }).tap();
+  return p;
+}
+
+test('tap a promotion after rotating, then capture the king and rematch', async (t) => {
+  const game = rollGame(
+    newGame('hotseat', 'promotion', '4k3/P7/8/8/8/8/8/4K3 w - - 0 1'),
+    [1, 4, 5],
+  );
+  const p = await resumeTouch(t, game);
+  await hit(p, 'a7').tap();
+  await selected(p, 'a7');
+  await p.setViewportSize({ width: 844, height: 390 });
+  await hit(p, 'a8').tap();
+  await p.getByText('Rook', { exact: true }).tap();
+  await hit(p, 'a8').tap();
+  await hit(p, 'e8').tap();
+  await see(p, 'Rematch');
+  await p.getByText('Rematch').tap();
+  await hit(p, 'dice').tap();
+  const next = decodeGame((await read(p))!);
+  assert.notEqual(next.id, game.id);
+  assert.equal(next.roll.length, 3);
+});
+
+test('touch alone from home through handoff, with cancellation and a new selection', async (t) => {
+  const p = await fresh(t, true);
+  await p.setViewportSize({ width: 390, height: 844 });
+  await home(p);
+  await p.getByText('Play together').tap();
+  await hit(p, 'dice').tap();
+  await afterMoves(p, 0);
+  let game = decodeGame((await read(p))!);
+  // Family guarantees a pawn, but the other dice restrict which pawns can move.
+  const legal = viewGame(game).legal;
+  const first = legal[0].slice(0, 2);
+  const other = legal.find((move) => !move.startsWith(first))!.slice(0, 2);
+  await hit(p, first).tap();
+  await selected(p, first);
+  await p.getByRole('button', { name: 'Back', exact: true }).tap();
+  await hit(p, other).tap();
+  await selected(p, other);
+  let previous = '';
+  for (let n = 0; n < 3 && game.phase === 'move'; n++) {
+    const choices = viewGame(game).legal;
+    const move = choices.find((m) => !m.startsWith(previous)) ?? choices[0];
+    const from = move.slice(0, 2);
+    // Reusing the piece just moved is a separate gesture.
+    if (previous === from) await p.waitForTimeout(320);
+    await hit(p, from).tap();
+    await selected(p, from);
+    previous = move.slice(2, 4);
+    await hit(p, previous).tap();
+    await afterMoves(p, n + 1);
+    game = decodeGame((await read(p))!);
+    assert.equal(game.moves[n], move);
+  }
+  assert.equal(game.phase, 'handoff');
+  await p.locator('.primary').tap();
+  await p.waitForFunction(
+    (k) => JSON.parse(localStorage.getItem(k)!).turn === 2,
+    saved,
+  );
+  assert.equal(decodeGame((await read(p))!).turn, 2);
+});
+
+test('switch from a mouse to the keyboard and back on the flipped board', async (t) => {
+  const black = nextTurn(rollGame(newGame('hotseat', 'black'), [4, 4, 4]));
+  const p = await resumeTouch(t, rollGame(black, [1, 1, 1]));
+  await p.setViewportSize({ width: 1280, height: 720 });
+  await hit(p, 'h7').click();
+  await keys(p, 'Escape', 'Enter');
+  await hit(p, 'h5').dblclick();
+  assert.deepEqual(decodeGame((await read(p))!).moves, ['h7h5']);
+  await p.getByRole('button', { name: 'Menu', exact: true }).click();
+  await p.getByText('Settings', { exact: true }).click();
+  await hit(p, 'option-0').click();
+  await keys(p, 'Escape');
+  await see(p, 'Resume game');
+});
+
+test('pointer cancellation, scroll, drag and a second finger reject stray clicks', async (t) => {
+  const p = await fresh(t, true);
+  await home(p);
+  await p.getByText('Settings', { exact: true }).tap();
+  const row = hit(p, 'option-0');
+  const label = await row.innerText();
+  for (const reason of ['pointercancel', 'scroll', 'drag', 'multi']) {
+    await row.evaluate((el, reason) => {
+      const fire = (type: string, pointerId = 1, x = 10) =>
+        el.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            pointerType: 'touch',
+            pointerId,
+            isPrimary: pointerId === 1,
+            clientX: x,
+            detail: 1,
+          }),
+        );
+      fire('pointerdown');
+      if (reason === 'multi') {
+        fire('pointerdown', 2);
+        fire('pointerup', 2);
+      }
+      if (reason === 'scroll') el.dispatchEvent(new Event('scroll'));
+      if (reason === 'drag') fire('pointermove', 1, 50);
+      fire(reason === 'pointercancel' ? 'pointercancel' : 'pointerup');
+      fire('click');
+    }, reason);
+    assert.equal(await row.innerText(), label);
+  }
+  await row.tap();
+  assert.notEqual(await row.innerText(), label);
+  await p.getByRole('button', { name: 'Back', exact: true }).tap();
+  await see(p, 'Play together');
+});
+
+test('tap through rules and tutorial, then start a bot by tapping its card', async (t) => {
+  const p = await fresh(t, true);
+  await home(p);
+  const back = () => p.getByRole('button', { name: 'Back', exact: true }).tap();
+  await p.getByText('Rules', { exact: true }).tap();
+  await hit(p, 'option-1').tap();
+  await back();
+  await p.getByText('Learn', { exact: true }).tap();
+  await hit(p, 'dice').tap();
+  await p.locator('[data-action][aria-label*="can move"]').first().tap();
+  await back();
+  // Two deliberate presses on the same spot, outside the double-tap window.
+  await p.waitForTimeout(320);
+  await back();
+  await p.getByText('Black', { exact: true }).tap();
+  await p.getByText('Play a bot', { exact: true }).tap();
+  await hit(p, 'option-0').tap();
+  await p.waitForFunction(
+    (k) => JSON.parse(localStorage.getItem(k) ?? '{}').turn === 2,
+    saved,
+    { timeout: 15000 },
+  );
+  assert.equal(decodeGame((await read(p))!).human, 'b');
+});
+
+test('toolbar double clicks do not trap keyboard navigation', async (t) => {
+  const p = await fresh(t);
+  await home(p);
+  await p.getByText('Settings', { exact: true }).click();
+  await p.getByRole('button', { name: 'Increase setting' }).dblclick();
+  await keys(p, 'Escape');
+  assert.ok(await p.getByText('Play together', { exact: true }).isVisible());
+});
+
+test('toolbar focus keeps game shortcuts and native button activation separate', async (t) => {
+  const p = await fresh(t);
+  await home(p);
+  await keys(p, 'Enter');
+  const back = p.locator('footer').getByRole('button', { name: 'Back' });
+  await back.focus();
+  await keys(p, 'Escape');
+  assert.ok(await p.getByText('Resign', { exact: true }).isVisible());
+  await back.focus();
+  await keys(p, 'ArrowDown', 'Enter');
+  await see(p, 'Yes');
+  await back.focus();
+  await keys(p, 'Space');
+  await see(p, 'Resign');
+  await back.focus();
+  await p.keyboard.down('Enter');
+  await see(p, 'OK: roll three dice');
+  await p.keyboard.down('Enter');
+  await p.keyboard.up('Enter');
+  assert.ok(
+    await p.getByText('OK: roll three dice', { exact: true }).isVisible(),
+  );
+});

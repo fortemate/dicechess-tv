@@ -1845,3 +1845,31 @@ test('direct home actions keep confirmation, resume and opening policies separat
     'tutorial',
   );
 });
+
+test('direct board input cancels, ignores other squares and rejects stale events', () => {
+  const game = rollGame(newGame('hotseat', 'direct'), [1, 1, 1]);
+  const start = drive(initialState(options, game), 'select');
+  const tap = (state: ScreenState, square: ScreenState['focus']['cursor']) =>
+    screenReducer(state, { kind: 'square', square, game }, options);
+  const picked = tap(start, 'a2');
+  assert.equal(picked.focus.selected, 'a2');
+  assert.equal(tap(picked, 'b6'), picked);
+  assert.equal(tap(picked, 'a2').focus.selected, null);
+  const played = tap(picked, 'a4');
+  assert.deepEqual(played.game.moves, ['a2a4']);
+  assert.equal(tap(played, 'b2'), played);
+  const menu = drive(picked, 'menu');
+  assert.equal(tap(menu, 'a4'), menu);
+  const choice = { kind: 'option', overlay: menu.overlay, index: 1 } as const;
+  const confirm = screenReducer(menu, choice, options);
+  assert.equal(confirm.overlay.kind, 'confirm');
+  assert.equal(screenReducer(confirm, choice, options), confirm);
+  assert.equal(
+    screenReducer(
+      confirm,
+      { ...choice, overlay: confirm.overlay, index: 99 },
+      options,
+    ),
+    confirm,
+  );
+});

@@ -2,6 +2,7 @@
 // can move, the picked-up piece, the legal destinations and the cursor. It
 // draws what a SquareView says and nothing else.
 import React from 'react';
+import { Targets } from './directInput';
 import { View } from 'react-native';
 import type { SquareView } from '../../src/core/boardView';
 import { squareLabel } from '../../src/core/announcements';
@@ -437,11 +438,13 @@ const StandardSquare = ({
   Piece: PieceComponent | null;
 }) => {
   const focus = view.cursor || view.selected;
+  const targets = React.useContext(Targets);
   return (
     <View
       // Named for a screen reader, which the board's missing coordinates leave
       // to guess otherwise (#257); the cursor's square is also said aloud.
       aria-label={squareLabel(view)}
+      {...targets.square?.(view.square)}
       style={{
         width: edge,
         height: edge,
@@ -536,6 +539,7 @@ export const Square = React.memo(function Square({
 }: SquareProps) {
   const Piece = view.piece ? PIECES[view.piece as keyof typeof PIECES] : null;
   const width = ring(edge * 8);
+  const targets = React.useContext(Targets);
 
   if (highlights === 'standard') {
     return (
@@ -553,6 +557,7 @@ export const Square = React.memo(function Square({
   return (
     <View
       aria-label={squareLabel(view)}
+      {...targets.square?.(view.square)}
       style={{
         width: edge,
         height: edge,

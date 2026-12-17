@@ -3,6 +3,7 @@
 // All flow lives in screen.ts as a pure reducer; this file only draws what that
 // reducer says and hands key presses to it.
 import React from 'react';
+import type { InputHost } from './directInput';
 import { View, Text, useWindowDimensions } from 'react-native';
 import {
   viewGame,
@@ -120,6 +121,7 @@ export type HomeProps = {
 export type GameScreenProps = {
   presentation?: {
     Home: React.ComponentType<HomeProps>;
+    Input?: InputHost;
     hotseatRematch: boolean;
   };
   options: ScreenOptions;
@@ -278,6 +280,7 @@ const Choices = ({
     {options.map((option, i) => (
       <Option
         key={option}
+        index={i}
         label={option}
         focused={i === index}
         pressed={pressed}
@@ -711,6 +714,7 @@ const report = (
   ].join(' | ');
 
 type OwnScreenProps = {
+  Input?: InputHost;
   // Leaving returns to the home screen, or starts the game chosen on the
   // tutorial's last screen (#244).
   onExit: (next?: GameChoice | null) => void;
@@ -1321,10 +1325,12 @@ export const GameScreen = ({
   if (searchError) throw searchError;
   if (presentation && overlay.kind === 'home')
     return <presentation.Home state={screenState} dispatch={dispatch} />;
+  const Input = presentation?.Input;
   if (handsOff(overlay)) {
     const Screen = OWN_SCREENS[overlay.kind];
     return (
       <Screen
+        Input={Input}
         onExit={leave}
         onState={onState}
         voice={sounds}
@@ -1333,11 +1339,54 @@ export const GameScreen = ({
     );
   }
 
+  const direct = (content: React.ReactElement) => {
+    if (!Input) return content;
+    const board = overlay.kind === 'none';
+
+    return (
+      <Input
+        back={onBack}
+        menu={board ? () => dispatch({ kind: 'key', key: 'menu' }) : undefined}
+        primary={
+          board && !choosing && !botOwes(game) && !screenState.guarded
+            ? {
+                label: promptFor(game, state, focus.selected).replace(
+                  /^OK: /,
+                  '',
+                ),
+                run: () => dispatch({ kind: 'key', key: 'select' }),
+              }
+            : undefined
+        }
+        square={
+          choosing
+            ? (square) => dispatch({ kind: 'square', game, square })
+            : undefined
+        }
+        option={
+          board
+            ? undefined
+            : (index) => dispatch({ kind: 'option', overlay, index })
+        }
+        adjust={
+          overlay.kind === 'settings'
+            ? (key) => dispatch({ kind: 'key', key })
+            : undefined
+        }
+      >
+        {content}
+      </Input>
+    );
+  };
   // The choice of opponent takes the whole screen: three cards need the width
   // the board would take. The remote stays with this screen and its reducer.
   if (overlay.kind === 'opponent')
-    return (
-      <OpponentScreen index={overlay.index} pressed={pressed} playAs={playAs} />
+    return direct(
+      <OpponentScreen
+        index={overlay.index}
+        pressed={pressed}
+        playAs={playAs}
+      />,
     );
 
   const size = boardSide(width, height);
@@ -1385,7 +1434,7 @@ export const GameScreen = ({
       </View>
     );
 
-  return (
+  return direct(
     <View style={screen}>
       {board}
       <View style={{ flex: 1, height: size, paddingLeft: BOARD_GAP }}>
@@ -1426,6 +1475,6 @@ export const GameScreen = ({
           </Matchup>
         )}
       </View>
-    </View>
+    </View>,
   );
 };

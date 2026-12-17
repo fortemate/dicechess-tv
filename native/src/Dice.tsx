@@ -14,6 +14,7 @@
 // tumble; an action during the tumble ends it; and it is skipped when the
 // platform asks for less motion.
 import React from 'react';
+import { Targets } from './directInput';
 import { Animated, Easing, View } from 'react-native';
 import type { Die } from '../../src/core/dice';
 import { dieLabel } from '../../src/core/announcements';
@@ -239,12 +240,14 @@ const SlotContent = ({
 
 export const Dice = ({ dice, side, size = 72 }: DiceProps) => {
   const tumble = useTumble(dice, side);
+  const targets = React.useContext(Targets);
   return (
     <View style={{ flexDirection: 'row', marginTop: 4, marginBottom: 12 }}>
       {[0, 1, 2].map((slot) => (
         // A fixed slot for each die, so a die that shrinks moves nothing else.
         <View
           key={slot}
+          {...targets.primary}
           style={{
             width: size,
             height: size,

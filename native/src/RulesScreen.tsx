@@ -9,6 +9,7 @@
 // describes their game, and this is checked against our engine in
 // test/rules.test.ts.
 import React from 'react';
+import type { InputHost } from './directInput';
 import { View, Text, useWindowDimensions } from 'react-native';
 import { RULES } from '../../src/core/rules';
 import { sentences } from '../../src/core/announcements';
@@ -20,6 +21,7 @@ import { safeInsets } from './layout';
 import { announce, useScreenReader } from './announcer';
 
 export type RulesScreenProps = {
+  Input?: InputHost;
   onExit: () => void;
   onState?: (report: string) => void;
 };
@@ -36,8 +38,13 @@ export const INITIAL_RULES_STATE: RulesState = { index: 0, exit: false };
  * Up and down cycle through the rules topics. OK (select) keeps the selected
  * topic open without leaving (#237). Back and menu request screen exit.
  */
-export const rulesReducer = (state: RulesState, key: BoardKey): RulesState => {
+export const rulesReducer = (
+  state: RulesState,
+  key: BoardKey | number,
+): RulesState => {
   if (state.exit) return state;
+  if (typeof key === 'number')
+    return RULES[key] ? { ...state, index: key } : state;
   if (key === 'back' || key === 'menu') return { ...state, exit: true };
   if (key === 'left' || key === 'right' || key === 'select') return state;
   const step = key === 'up' ? -1 : 1;
@@ -47,7 +54,7 @@ export const rulesReducer = (state: RulesState, key: BoardKey): RulesState => {
   };
 };
 
-export const RulesScreen = ({ onExit, onState }: RulesScreenProps) => {
+export const RulesScreen = ({ Input, onExit, onState }: RulesScreenProps) => {
   const { width, height } = useWindowDimensions();
   const [state, onKey] = React.useReducer(rulesReducer, INITIAL_RULES_STATE);
   // OK held down, shown on the focused topic (#51).
@@ -93,7 +100,7 @@ export const RulesScreen = ({ onExit, onState }: RulesScreenProps) => {
     });
   }, [reader, state.index, current]);
 
-  return (
+  const content = (
     <View
       style={{
         flex: 1,
@@ -117,6 +124,7 @@ export const RulesScreen = ({ onExit, onState }: RulesScreenProps) => {
         {RULES.map((entry, i) => (
           <Option
             key={entry.id}
+            index={i}
             label={entry.title}
             focused={i === state.index}
             pressed={pressed}
@@ -142,5 +150,12 @@ export const RulesScreen = ({ onExit, onState }: RulesScreenProps) => {
         </Text>
       </View>
     </View>
+  );
+  return Input ? (
+    <Input back={() => onExit()} option={onKey}>
+      {content}
+    </Input>
+  ) : (
+    content
   );
 };

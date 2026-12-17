@@ -19,11 +19,15 @@ import {
 } from './shims/playerStorage';
 import './player.css';
 
+import { Input, Controls } from './Input';
+import { guardClicks } from './pointer';
 import { Home } from './Home';
 
-const presentation = { Home, hotseatRematch: true };
+const presentation = { Home, Input, hotseatRematch: true };
 
 function Player() {
+  const [controls, setControls] = React.useState<HTMLDivElement | null>(null);
+  React.useEffect(guardClicks, []);
   const host = React.useRef<HTMLElement>(null);
   const scale = useScale(host);
   const [exited, setExited] = React.useState(false);
@@ -38,7 +42,7 @@ function Player() {
     };
   }, [exited]);
 
-  // The keyboard build reuses the TV layout until the responsive shell (#599).
+  // The player reuses the TV layout until the responsive shell (#599).
   return (
     <>
       <main ref={host} style={{ background: THEME.background }}>
@@ -49,13 +53,19 @@ function Player() {
         ) : (
           <div style={{ zoom: scale }}>
             <View style={{ width: TV_WIDTH, height: TV_HEIGHT }}>
-              <App createWorker={createBotWorker} presentation={presentation} />
+              <Controls.Provider value={controls}>
+                <App
+                  createWorker={createBotWorker}
+                  presentation={presentation}
+                />
+              </Controls.Provider>
             </View>
           </div>
         )}
       </main>
       {!exited && (
-        <footer aria-label="Keyboard controls">
+        <footer aria-label="Game controls">
+          <div className="actions" ref={setControls} />
           <span>
             <kbd>↑ ↓ ← →</kbd> Move
           </span>

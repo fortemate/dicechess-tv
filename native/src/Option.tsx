@@ -5,6 +5,7 @@
 // press shows before the choice takes effect (#51). The text sits inside the
 // frame, so a title that wraps keeps its second line under its first.
 import React from 'react';
+import { Targets } from './directInput';
 import { View, Text } from 'react-native';
 import { THEME } from './theme';
 
@@ -36,6 +37,7 @@ export const optionAccessibility = (label: string) => {
 };
 
 export type OptionProps = {
+  index?: number;
   label: string;
   focused: boolean;
   // OK is held down while this item has focus.
@@ -48,6 +50,7 @@ export type OptionProps = {
 };
 
 export const Option = ({
+  index,
   label,
   focused,
   pressed = false,
@@ -55,11 +58,13 @@ export const Option = ({
   before,
   after,
 }: OptionProps) => {
+  const targets = React.useContext(Targets);
   const fill = pressed ? THEME.pressedFill : THEME.focusFill;
   const down = focused && pressed;
   return (
     <View
       testID="option"
+      {...(index === undefined ? undefined : targets.option?.(index))}
       {...optionAccessibility(label)}
       style={{
         borderWidth: 2,
