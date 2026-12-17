@@ -11,7 +11,7 @@ Dice Chess for Amazon Fire TV: two players sharing one screen and remote, or a g
 
 - **Play a friend** on one remote, with a host who cheers both players: Prowla the cat, Rolly or Thinkle the wizard ([What it does](https://dicechess-tv.fortemate.com/project/features/)).
 - **Three local bots**, Rolly, Grabby and Rampage, from easy to hard, each one of the engine's algorithms ([Opponents](https://dicechess-tv.fortemate.com/play/opponents/)).
-- **Game rules** in Settings apply to new games and rematches. **Family** (default) gives each side a pawn on the first die of its first turn. All other dice are random. **Classic** rolls all three dice at random throughout. Resuming a game keeps its rules. Older saves use Classic.
+- **Game rules** in Settings apply to new games and rematches. **Family** (default) gives each side a pawn on the first die of its first turn. All other dice are random. **Classic** rolls all three dice at random throughout. Resuming a game keeps its rules. Older saves use Classic. See the [game rules tests](native/test/firstTurnPawn.test.tsx) and [save migration tests](test/game.test.ts).
 - **Learn to play**: a six-lesson tutorial taught aloud by Thinkle, and a rules guide ([Learning the game](https://dicechess-tv.fortemate.com/design/learning/)).
 - **Adaptive music** that follows the danger to the king, with four themes by pepka-prygni ([Sound](https://dicechess-tv.fortemate.com/design/sound/)).
 - **VoiceView** announcements of menus, squares, rolls, moves and results ([Controls](https://dicechess-tv.fortemate.com/play/controls/#voiceview-screen-reader)).

@@ -154,13 +154,9 @@ test('in Family against the computer, both the person and the bot get a first-tu
   assert.equal(asBlack.game.phase, 'move');
 });
 
-test('a rematch adopts the new preference without changing the saved game', () => {
-  const options = makeOptions();
-  const classic = onBoard(newGame('random', 'old-game'), options);
-  const rolled = drive(classic, options, 'select');
-  assert.deepEqual(rolled.game.roll, BLOCKED_OPENING);
+const resignAndRematch = (state: ScreenState, options: ScreenOptions) => {
   const over = drive(
-    rolled,
+    state,
     options,
     'back',
     'down',
@@ -169,8 +165,47 @@ test('a rematch adopts the new preference without changing the saved game', () =
     'select',
   );
   assert.equal(over.game.phase, 'ended');
-  const again = drive(over, options, 'select', 'select');
-  assert.deepEqual(again.game.roll, [1, 4, 6]);
+  return drive(over, options, 'select', 'select').game;
+};
+
+test('a saved Classic game uses the default Family preference for a rematch', () => {
+  const options = makeOptions();
+  const classic = onBoard(newGame('random', 'old-game'), options);
+  const rolled = drive(classic, options, 'select');
+  assert.deepEqual(rolled.game.roll, BLOCKED_OPENING);
+  const again = resignAndRematch(rolled, options);
+  assert.equal(again.rollPolicy, 'opening-pawn');
+  assert.deepEqual(again.roll, [1, 4, 6]);
+});
+
+test('choosing Classic during a Family game changes only the rematch', () => {
+  const options = makeOptions();
+  const family = onBoard(
+    newGame('random', 'family', undefined, 'w', 'w', 'opening-pawn'),
+    options,
+  );
+  const rolled = drive(family, options, 'select');
+  assert.deepEqual(rolled.game.roll, [1, 4, 6]);
+
+  // Open Settings from the game menu and switch Game rules to Classic.
+  const settings = drive(rolled, options, 'back', 'up', 'select');
+  const changed = drive(
+    settings,
+    options,
+    'down',
+    'down',
+    'down',
+    'down',
+    'right',
+  );
+  assert.equal(changed.firstTurnPawn, false);
+  const resumed = drive(changed, options, 'back', 'back');
+  assert.deepEqual(resumed.game, rolled.game);
+
+  const again = resignAndRematch(resumed, options);
+  assert.equal(again.rollPolicy, 'standard');
+  assert.deepEqual(again.roll, BLOCKED_OPENING);
+  assert.equal(again.phase, 'handoff');
 });
 
 test('Settings cycles Game rules with OK and either arrow across launches', () => {
