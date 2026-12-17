@@ -13,7 +13,13 @@ import { announced, setScreenReader } from './stubs/react-native.mjs';
 import { optionAccessibility } from '../src/Option';
 import { cardLabel } from '../src/OpponentScreen';
 import { OPPONENTS } from '../../src/core/opponents';
-import { fixedOptions, launch, send, type Instance } from './support';
+import {
+  fixedOptions,
+  launch,
+  launchClassic,
+  send,
+  type Instance,
+} from './support';
 
 // Every game a new id, so a rematch is a new game.
 const options = () => {
@@ -67,7 +73,7 @@ test('a held arrow is said where it stops: each step cuts the last one short', (
 
 test('a game against a friend: the roll, the square under the cursor, the move and the hand-over', () => {
   withReader();
-  launch({ options: options() });
+  launchClassic({ options: options() });
   const said = listen();
   // Play a friend, then roll: queen, rook and knight.
   send('enter');
@@ -116,7 +122,7 @@ test('a game against a friend: the roll, the square under the cursor, the move a
 
 test('a turn against the computer: each of its steps waits for the one before', () => {
   withReader();
-  launch({ options: options() });
+  launchClassic({ options: options() });
   // Play the computer, Rolly: Play as Random draws White. Roll, then the
   // knight to f3 and the rook to g1, which ends the turn.
   send('down', 'enter', 'enter', 'enter', 'enter', 'enter', 'enter', 'enter');
@@ -164,7 +170,7 @@ test('a setting changed where focus stands is said with its new value', () => {
   const said = listen();
   send('enter');
   assert.deepEqual(texts(said()), [
-    'Settings. Left and Right change the volume. OK mutes or unmutes. Sounds: 10, 1 of 7.',
+    'Settings. Left and Right change the volume. OK mutes or unmutes. Sounds: 10, 1 of 8.',
   ]);
   const changed = listen();
   send('enter');
@@ -176,16 +182,27 @@ test('Settings speaks new controls as focus moves, without repeating them for ea
   launch({ options: options() });
   send('up', 'up', 'enter');
   const said = listen();
-  send('down', 'down', 'right', 'down', 'enter', 'down', 'down', 'down');
+  send(
+    'down',
+    'down',
+    'right',
+    'down',
+    'enter',
+    'down',
+    'down',
+    'down',
+    'down',
+  );
   assert.deepEqual(texts(said()), [
-    'Voices: 10, 2 of 7. Left and Right change the volume. OK mutes or unmutes.',
-    'Highlights: Standard, 3 of 7. Left, Right or OK change this setting.',
+    'Voices: 10, 2 of 8. Left and Right change the volume. OK mutes or unmutes.',
+    'Highlights: Standard, 3 of 8. Left, Right or OK change this setting.',
     'Highlights: Enhanced.',
-    'Auto-play only move: off, 4 of 7. Left switches off. Right switches on. OK toggles. Plays the only legal move for you.',
+    'Auto-play only move: off, 4 of 8. Left switches off. Right switches on. OK toggles. Plays the only legal move for you.',
     'Auto-play only move: on.',
-    'Play as: Random, 5 of 7. Left, Right or OK change this setting. Your color in new computer games.',
-    'Turn board for friends: off, 6 of 7. Left switches off. Right switches on. OK toggles.',
-    'Host for friends: Prowla, 7 of 7. Left, Right or OK change this setting.',
+    'Game rules: Family, 5 of 8. Left, Right or OK change the rules for new games. Each side starts with a pawn die.',
+    'Play as: Random, 6 of 8. Left, Right or OK change this setting. Your color in new computer games.',
+    'Turn board for friends: off, 7 of 8. Left switches off. Right switches on. OK toggles.',
+    'Host for friends: Prowla, 8 of 8. Left, Right or OK change this setting.',
   ]);
   assert.ok(said().every((line) => !line.queue));
 });
@@ -196,7 +213,7 @@ test('enabling VoiceView in Settings speaks the controls for the current row', (
   assert.deepEqual(announced(), []);
   act(() => setScreenReader(true));
   assert.deepEqual(texts(announced()), [
-    'Settings. Left switches off. Right switches on. OK toggles. Auto-play only move: off, 4 of 7. Plays the only legal move for you.',
+    'Settings. Left switches off. Right switches on. OK toggles. Auto-play only move: off, 4 of 8. Plays the only legal move for you.',
   ]);
 });
 
@@ -206,11 +223,11 @@ for (const from of ['home', 'game']) {
     launch({ options: options() });
     if (from === 'game') send('enter', 'back', 'up', 'enter');
     else send('up', 'up', 'enter');
-    send('down', 'down', 'down');
+    send('down', 'down', 'down', 'down');
     const said = listen();
     send('down', 'right', 'enter', 'right', 'right');
     assert.deepEqual(texts(said()), [
-      'Play as: Random, 5 of 7. Left, Right or OK change this setting. Your color in new computer games.',
+      'Play as: Random, 6 of 8. Left, Right or OK change this setting. Your color in new computer games.',
       'Play as: White.',
       'Play as: Black.',
       'Play as: Ask.',
@@ -220,7 +237,7 @@ for (const from of ['home', 'game']) {
 }
 
 test('a screen reader turned on mid-game is told where things stand', () => {
-  launch({ options: options() });
+  launchClassic({ options: options() });
   send('enter', 'enter');
   assert.deepEqual(announced(), []);
   act(() => setScreenReader(true));
@@ -253,7 +270,7 @@ const labelled = (root: Instance) =>
   );
 
 test('the squares and the dice are named, and the menu items say what they are', () => {
-  const { root } = launch({ options: options() });
+  const { root } = launchClassic({ options: options() });
   send('enter', 'enter');
   const labels = labelled(root).map((node) => node.props['aria-label']);
   assert.ok(labels.includes('e2, white pawn'));

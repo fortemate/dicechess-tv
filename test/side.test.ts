@@ -27,6 +27,7 @@ const schema2 = (mode: 'hotseat' | 'random') => {
   const game: Record<string, unknown> = { ...newGame(mode, 'old'), schema: 2 };
   delete game.human;
   delete game.colour;
+  delete game.rollPolicy;
   return JSON.stringify(game);
 };
 
@@ -37,12 +38,13 @@ const schema3 = (mode: 'hotseat' | 'random', human: 'w' | 'b' | null) => {
     schema: 3,
   };
   delete game.colour;
+  delete game.rollPolicy;
   return JSON.stringify(game);
 };
 
 test('a save from before colours existed resumes with the person as White', () => {
   const bot = decodeGame(schema2('random'));
-  assert.equal(bot.schema, 4);
+  assert.equal(bot.schema, 5);
   assert.equal(bot.human, 'w');
   assert.equal(bot.colour, 'w');
   const hotseat = decodeGame(schema2('hotseat'));
@@ -52,7 +54,7 @@ test('a save from before colours existed resumes with the person as White', () =
 
 test('a save that recorded only the side keeps that side as its colour option', () => {
   const black = decodeGame(schema3('random', 'b'));
-  assert.equal(black.schema, 4);
+  assert.equal(black.schema, 5);
   assert.equal(black.human, 'b');
   assert.equal(black.colour, 'b');
   assert.equal(decodeGame(schema3('hotseat', null)).colour, null);

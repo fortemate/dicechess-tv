@@ -18,7 +18,7 @@ import {
   fakeTimers,
   fixedOptions,
   isHost,
-  launch,
+  launchClassic,
   send,
   styleOf,
   text,
@@ -73,7 +73,7 @@ const botStatus = (root: Instance): string | null => {
 
 test('a Hot Seat turn with a die left over says it is over, and whose turn OK starts', () => {
   reset();
-  const { root } = launch({ options: optionsFor([2, 6, 6]) });
+  const { root } = launchClassic({ options: optionsFor([2, 6, 6]) });
   // A new hotseat game and knight, king, king: only a knight can move. OK
   // picks it up and lands on a square, OK plays it, and neither king can use
   // its die.
@@ -92,7 +92,7 @@ test('a Hot Seat turn with a die left over says it is over, and whose turn OK st
 
 test('a turn that spends all three dice is over in the same words', () => {
   reset();
-  const { root, state } = launch({ options: optionsFor([1, 1, 1]) });
+  const { root, state } = launchClassic({ options: optionsFor([1, 1, 1]) });
   // A new hotseat game and three pawns, which can always all be spent: OK
   // picks a pawn up, OK plays it.
   send('enter', 'enter', 'enter', 'enter', 'enter', 'enter');
@@ -107,7 +107,7 @@ test('a turn that spends all three dice is over in the same words', () => {
 test('against the bot the person’s turn is over and OK starts the bot’s, which ends the same way', () => {
   reset();
   const clock = scheduler();
-  const { root } = launch({ options: optionsFor([2, 6, 6], clock) });
+  const { root } = launchClassic({ options: optionsFor([2, 6, 6], clock) });
   // Play the computer, Rolly: Play as is Random (#345), which draws White;
   // roll, and play the knight.
   send('down', 'enter', 'enter', 'enter', 'enter', 'enter');
@@ -157,7 +157,7 @@ test('against the bot the person’s turn is over and OK starts the bot’s, whi
 
 test('a piece in hand is named, not its square, which the board does not label', () => {
   reset();
-  const { root, state } = launch({ options: optionsFor([5, 4, 2]) });
+  const { root, state } = launchClassic({ options: optionsFor([5, 4, 2]) });
   // A new hotseat game and queen, rook, knight: only a knight can move. OK
   // picks it up.
   send('enter', 'enter', 'enter');
@@ -173,7 +173,7 @@ test('a piece in hand is named, not its square, which the board does not label',
 test('Black’s piece is named too, on the board turned for Black', () => {
   reset();
   new MMKV().set('dicechess-tv.turnBoard.v1', 'on');
-  const { root, state } = launch({ options: optionsFor([1, 1, 1]) });
+  const { root, state } = launchClassic({ options: optionsFor([1, 1, 1]) });
   // A new hotseat game: White plays three pawns, and OK hands the turn over and rolls for Black.
   send('enter', 'enter', 'enter', 'enter', 'enter', 'enter', 'enter', 'enter');
   send('enter');

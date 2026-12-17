@@ -21,19 +21,28 @@ const CHOICE = {
 
 const controls = (row: SettingId | undefined) => {
   if (row === 'music' || row === 'sounds' || row === 'voices') return AUDIO;
+  if (row === 'first-turn-pawn')
+    return {
+      note: 'New games · Left/Right or OK',
+      spokenNote: 'Left, Right or OK change the rules for new games.',
+    };
   if (row === 'turn-board' || row === 'auto-select') return SWITCH;
   return CHOICE;
 };
 
-const description = (row: SettingId | undefined): string => {
+const description = (row: SettingId | undefined, family: boolean): string => {
   if (row === 'auto-select') return 'Plays the only legal move for you.';
+  if (row === 'first-turn-pawn')
+    return family
+      ? 'Each side starts with a pawn die.'
+      : 'All three dice are random.';
   if (row === 'play-as') return 'Your color in new computer games.';
   return '';
 };
 
-export const settingsHint = (row: SettingId | undefined) => ({
+export const settingsHint = (row: SettingId | undefined, family = true) => ({
   ...controls(row),
   // Reserve a line below the rows, so their positions stay the same as focus
   // moves. These settings affect gameplay beyond what their short labels say.
-  description: description(row),
+  description: description(row, family),
 });

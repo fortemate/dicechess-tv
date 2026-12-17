@@ -113,7 +113,11 @@ const mountGame = () => {
   let commits = 0;
   mount(
     <React.Profiler id="screen" onRender={() => (commits += 1)}>
-      <GameScreen options={options} onState={reports.onState} />
+      <GameScreen
+        initialFirstTurnPawn={false}
+        options={options}
+        onState={reports.onState}
+      />
     </React.Profiler>,
   );
   // OK on the home screen starts a Hot Seat game, and OK again rolls.

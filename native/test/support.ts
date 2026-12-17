@@ -10,7 +10,7 @@ import {
   pressBack,
   resetPlatform,
 } from './stubs/react-native-kepler.mjs';
-import { reset } from './stubs/react-native-mmkv.mjs';
+import { reset, setStored } from './stubs/react-native-mmkv.mjs';
 import { resetFullyDrawnReports } from './stubs/kepler-performance-api.mjs';
 import { resetAccessibility } from './stubs/react-native.mjs';
 import { App, type AppProps } from '../src/App';
@@ -166,6 +166,12 @@ export const launch = (props: AppProps = {}): Launched => {
     }),
   );
   return { tree, root: tree.root, state: reports.state };
+};
+
+// Some fixtures depend on the exact opening dice, including a forced pass.
+export const launchClassic = (props: AppProps = {}): Launched => {
+  setStored({ 'dicechess-tv.firstTurnPawn.v1': 'off' });
+  return launch(props);
 };
 
 // For a file that runs the app's own timers: the sounds' delays, the music's

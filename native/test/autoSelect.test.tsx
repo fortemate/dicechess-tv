@@ -34,6 +34,7 @@ import {
   type Instance,
   isHost,
   launch,
+  launchClassic,
   memoryStore,
   send,
   styleOf,
@@ -367,7 +368,7 @@ test('in the app OK presses itself one step at a time, at the opponent’s pace,
   reset();
   new MMKV().set('dicechess-tv.autoSelect.v1', 'on');
   const rig = harness(ROOK_ROOK_KNIGHT);
-  const { root, state } = launch({ options: rig.options });
+  const { root, state } = launchClassic({ options: rig.options });
   // A new Hot Seat game, the roll, and the knight: OK, OK.
   send('enter', 'enter', 'enter');
   assert.deepEqual(rig.waits(), []);
@@ -395,7 +396,7 @@ test('in the app Back stops the press that was coming, and the prompt is the boa
   reset();
   new MMKV().set('dicechess-tv.autoSelect.v1', 'on');
   const rig = harness(ROOK_ROOK_KNIGHT);
-  const { root, state } = launch({ options: rig.options });
+  const { root, state } = launchClassic({ options: rig.options });
   send('enter', 'enter', 'enter', 'enter');
   assert.deepEqual(rig.waits(), [AUTO_SELECT_MS]);
   send('back');

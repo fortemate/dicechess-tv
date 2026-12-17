@@ -273,6 +273,8 @@ export type ScreenState = {
   host: HostChoice;
   // Whether OK presses itself when the board offers only one choice (#302).
   autoSelect: boolean;
+  // Whether each side's first turn starts with a pawn on the first die (#534).
+  firstTurnPawn: boolean;
   // The color a person plays against the computer, or Ask for the choice of
   // color before each game (#345).
   playAs: PlayAs;
@@ -320,6 +322,7 @@ export type ScreenSettings = Pick<
   | 'voices'
   | 'host'
   | 'autoSelect'
+  | 'firstTurnPawn'
   | 'playAs'
   | 'highlights'
 >;
@@ -347,6 +350,7 @@ export type SettingId =
   | 'voices'
   | 'highlights'
   | 'auto-select'
+  | 'first-turn-pawn'
   | 'play-as'
   | 'turn-board'
   | 'host';
@@ -359,6 +363,7 @@ export const settingsItems = ({
   voices = DEFAULT_VOICES,
   host = DEFAULT_HOST,
   autoSelect = false,
+  firstTurnPawn = true,
   playAs = DEFAULT_PLAY_AS,
   highlights = DEFAULT_HIGHLIGHTS,
 }: Partial<ScreenSettings>): Item<SettingId>[] => [
@@ -382,6 +387,10 @@ export const settingsItems = ({
   {
     id: 'auto-select',
     label: `Auto-play only move: ${autoSelect ? 'on' : 'off'}`,
+  },
+  {
+    id: 'first-turn-pawn',
+    label: `Game rules: ${firstTurnPawn ? 'Family' : 'Classic'}`,
   },
   // Before the rows for games against a friend: it is about the computer's.
   { id: 'play-as', label: `Play as: ${playAsName(playAs)}` },
@@ -464,6 +473,7 @@ const start = (
       INITIAL_POSITION,
       human,
       mode === 'hotseat' ? null : colour,
+      state.firstTurnPawn ? 'opening-pawn' : 'standard',
     ),
     state,
     startFor(human),
@@ -551,6 +561,7 @@ const board = (
     voices,
     host,
     autoSelect,
+    firstTurnPawn,
     playAs,
     highlights,
   }: ScreenSettings,
@@ -567,6 +578,7 @@ const board = (
   voices,
   host,
   autoSelect,
+  firstTurnPawn,
   playAs,
   highlights,
   autoStopped: null,
@@ -595,6 +607,7 @@ const played = (
     voices: state.voices,
     host: state.host,
     autoSelect: state.autoSelect,
+    firstTurnPawn: state.firstTurnPawn,
     playAs: state.playAs,
     highlights: state.highlights,
     autoStopped: state.autoStopped,
@@ -628,6 +641,7 @@ export const initialState = (
     voices = DEFAULT_VOICES,
     host = DEFAULT_HOST,
     autoSelect = false,
+    firstTurnPawn = true,
     playAs = DEFAULT_PLAY_AS,
     highlights = DEFAULT_HIGHLIGHTS,
   }: Partial<ScreenSettings> = {},
@@ -659,6 +673,7 @@ export const initialState = (
     voices,
     host,
     autoSelect,
+    firstTurnPawn,
     playAs,
     highlights,
     autoStopped: null,
@@ -1094,6 +1109,8 @@ const changed = (
       return { ...state, highlights: cycleHighlights(state.highlights, by) };
     case 'auto-select':
       return { ...state, autoSelect: switched(state.autoSelect, key) };
+    case 'first-turn-pawn':
+      return { ...state, firstTurnPawn: !state.firstTurnPawn };
     default: {
       const unknown: never = row;
       throw new Error(`no setting ${String(unknown)}`);

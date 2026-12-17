@@ -16,7 +16,7 @@ import {
   fakeTimers,
   fixedOptions,
   isHost,
-  launch,
+  launchClassic,
   motion,
   send,
   styleOf,
@@ -89,7 +89,10 @@ test('a hotseat roll with nothing to play is announced and heard, and OK waits o
   reset();
   const clock = scheduler();
   const sounds = recorder();
-  const { root } = launch({ options: optionsFor([5, 4, 6], clock), sounds });
+  const { root } = launchClassic({
+    options: optionsFor([5, 4, 6], clock),
+    sounds,
+  });
   // A new hotseat game, then queen, rook and king: nothing can move.
   send('enter', 'enter');
   const shown = text(root);
@@ -129,7 +132,7 @@ test('the OK guard cancels its timer when the screen goes', () => {
       };
     },
   });
-  launch({ options, sounds: recorder() });
+  launchClassic({ options, sounds: recorder() });
   send('enter', 'enter');
   const guard = waiting.find(({ wait }) => wait === OK_GUARD_MS);
   assert.ok(guard, 'the empty roll is guarded');
@@ -142,7 +145,10 @@ test('against the bot both sides’ empty rolls are announced, and the bot’s w
   reset();
   const clock = scheduler();
   const sounds = recorder();
-  const { root } = launch({ options: optionsFor([5, 4, 6], clock), sounds });
+  const { root } = launchClassic({
+    options: optionsFor([5, 4, 6], clock),
+    sounds,
+  });
   // Play the computer, Rolly, on Random, which draws White; then roll.
   send('down', 'enter', 'enter', 'enter', 'enter');
   // Said aloud, the line stays until it has been said: under 6 s for the
@@ -187,7 +193,7 @@ test('the person’s dice thrown over the bot’s empty roll tumble in like any 
   const slides = motion;
   reset();
   const clock = scheduler();
-  const { root } = launch({
+  const { root } = launchClassic({
     options: optionsFor([5, 4, 6], clock),
     sounds: recorder(),
   });
@@ -221,7 +227,10 @@ test('a turn that ends with dice left dims them, with no notice, no cue and no g
   reset();
   const clock = scheduler();
   const sounds = recorder();
-  const { root } = launch({ options: optionsFor([2, 6, 6], clock), sounds });
+  const { root } = launchClassic({
+    options: optionsFor([2, 6, 6], clock),
+    sounds,
+  });
   // A new hotseat game and knight, king, king. The cursor waits on g1: OK picks
   // it up and lands on f3, OK plays it, and nothing can use the kings.
   send('enter', 'enter', 'enter', 'enter');
@@ -248,7 +257,10 @@ test('with sound off, the empty roll still shows: the notice and the dimmed dice
   reset();
   const clock = scheduler();
   const sounds = recorder();
-  const { root } = launch({ options: optionsFor([5, 4, 6], clock), sounds });
+  const { root } = launchClassic({
+    options: optionsFor([5, 4, 6], clock),
+    sounds,
+  });
   // Home, nothing saved: Settings is fifth, and without music in this build
   // the sound effects are its first row. Turn them off, go back up to a new
   // hotseat game, and roll.

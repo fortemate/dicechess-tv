@@ -89,8 +89,10 @@ const settle = (
 };
 
 const fresh = () => initialState(options);
+const classic = () => initialState(options, null, { firstTurnPawn: false });
 // With Play as set to Ask, the cards open the choice of color (#345).
-const askColour = () => initialState(options, null, { playAs: 'ask' });
+const askColour = () =>
+  initialState(options, null, { playAs: 'ask', firstTurnPawn: false });
 
 // A game mid-turn: rolled queen, rook, knight and played the knight.
 const started = () =>
@@ -666,7 +668,7 @@ const settleSteps = (
 // A game in Random mode handed to Black, with a roll the opponent can spend in
 // full: three pawns always have somewhere to go from the opening.
 const handedToBot = (): ScreenState => {
-  let state = drive(fresh(), 'down', 'select', 'select', 'select', 'select');
+  let state = drive(classic(), 'down', 'select', 'select', 'select', 'select');
   while (state.game.phase === 'move') {
     const move = viewGame(state.game).legal[0];
     state = play(state, move);
@@ -818,6 +820,7 @@ test('without music, Settings groups audio, board controls, computer and friend 
     'Voices: 10',
     'Highlights: Standard',
     'Auto-play only move: off',
+    'Game rules: Family',
     'Play as: Random',
     'Turn board for friends: off',
     'Host for friends: Prowla',
@@ -854,6 +857,7 @@ test('Settings opens from the home menu on music, and Back returns to it', () =>
     'Voices: 10',
     'Highlights: Standard',
     'Auto-play only move: off',
+    'Game rules: Family',
     'Play as: Random',
     'Turn board for friends: off',
     'Host for friends: Prowla',
@@ -1447,7 +1451,7 @@ test('a bot roll that ends the game offers a rematch as well', () => {
 test('after every roll and action the cursor waits on a piece that can move', () => {
   // A new hotseat game: e2 holds no knight, so after queen, rook and knight
   // the cursor waits on g1, the nearer knight.
-  let state = drive(fresh(), 'select', 'select');
+  let state = drive(classic(), 'select', 'select');
   assert.equal(state.focus.cursor, 'g1');
   // After g1f3 only the h1 rook can move (to g1): the cursor goes to it.
   state = play(state, 'g1f3');
@@ -1501,7 +1505,7 @@ test('OK on a piece that can take lands on its capture', () => {
 const nothing: ScreenOptions = { ...options, roll: () => [5, 4, 6] };
 
 test('after a roll with nothing to play, OK passes the turn only once the guard is over', () => {
-  const rolled = driveWith(nothing, drive(fresh(), 'select'), 'select');
+  const rolled = driveWith(nothing, drive(classic(), 'select'), 'select');
   assert.equal(rolled.game.phase, 'handoff');
   assert.equal(rolled.guarded, true);
   // A second press, as from a double press on the remote, changes nothing.
@@ -1521,11 +1525,11 @@ test('after a roll with nothing to play, OK passes the turn only once the guard 
 });
 
 test('only an empty roll is guarded: a roll with moves and a turn with dice left are not', () => {
-  assert.equal(drive(drive(fresh(), 'select'), 'select').guarded, false);
+  assert.equal(drive(drive(classic(), 'select'), 'select').guarded, false);
   // Knight, king, king: the knight moves, and the kings are left over.
   const leftover: ScreenOptions = { ...options, roll: () => [2, 6, 6] };
   const partial = play(
-    driveWith(leftover, drive(fresh(), 'select'), 'select'),
+    driveWith(leftover, drive(classic(), 'select'), 'select'),
     'g1f3',
   );
   assert.equal(partial.game.phase, 'handoff');
@@ -1625,7 +1629,10 @@ test('a rematch keeps the opponent, and the cards open on it next time', () => {
 // ── Hotseat board turning (#120) ─────────────────────────────────────────────
 
 test('when Turn board in hotseat is on, the board turns for Black and cursor starts on Black side', () => {
-  let state = initialState(options, null, { turnHotseat: true });
+  let state = initialState(options, null, {
+    turnHotseat: true,
+    firstTurnPawn: false,
+  });
   state = drive(state, 'select');
   assert.equal(state.game.mode, 'hotseat');
   assert.equal(state.game.turn, 1);
@@ -1686,7 +1693,10 @@ test('when Turn board in hotseat is off, the board remains drawn from White side
 
 test('a saved hotseat game resumes in the right orientation when Turn board in hotseat is on', () => {
   // A game handed to Black on turn 2
-  let state = initialState(options, null, { turnHotseat: true });
+  let state = initialState(options, null, {
+    turnHotseat: true,
+    firstTurnPawn: false,
+  });
   state = drive(state, 'select', 'select');
   while (state.game.phase === 'move') {
     state = play(state, viewGame(state.game).legal[0]);
@@ -1696,7 +1706,10 @@ test('a saved hotseat game resumes in the right orientation when Turn board in h
   assert.equal(viewGame(state.game).side, 'b');
 
   // Resuming this saved game with turnHotseat on
-  const resumed = initialState(options, state.game, { turnHotseat: true });
+  const resumed = initialState(options, state.game, {
+    turnHotseat: true,
+    firstTurnPawn: false,
+  });
   assert.equal(flipped(resumed.game, resumed.turnHotseat), true);
   assert.equal(resumed.focus.cursor, 'g8');
 

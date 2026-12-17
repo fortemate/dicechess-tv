@@ -27,7 +27,8 @@ export type Result = {
     | 'turn-limit';
 };
 export type Game = {
-  schema: 4;
+  schema: 5;
+  rollPolicy: 'standard' | 'opening-pawn';
   id: string;
   mode: Mode;
   // The side a person plays against the bot. Null in hotseat, where both sides
@@ -48,6 +49,7 @@ export type Game = {
 const UCI = /^[a-h][1-8][a-h][1-8][qrbn]?$/;
 const FIELDS = [
   'schema',
+  'rollPolicy',
   'id',
   'mode',
   'human',
@@ -61,9 +63,11 @@ const FIELDS = [
   'result',
   'lastMove',
 ];
+// Before schema 5 every game used the standard roll policy.
+const SCHEMA_4_FIELDS = FIELDS.filter((field) => field !== 'rollPolicy');
 // Saves written before the color option was kept, which recorded only the
 // side; and before that, saves from when the person always played White.
-const SCHEMA_3_FIELDS = FIELDS.filter((field) => field !== 'colour');
+const SCHEMA_3_FIELDS = SCHEMA_4_FIELDS.filter((field) => field !== 'colour');
 const SCHEMA_2_FIELDS = SCHEMA_3_FIELDS.filter((field) => field !== 'human');
 export const opposite = (side: Side): Side => (side === 'w' ? 'b' : 'w');
 export const sideName = (side: Side) => (side === 'w' ? 'White' : 'Black');
@@ -263,10 +267,12 @@ export function newGame(
   start = INITIAL_POSITION,
   human: Side | null = mode === 'hotseat' ? null : 'w',
   colour: ColourChoice | null = human,
+  rollPolicy: Game['rollPolicy'] = 'standard',
 ): Game {
   return decodeGame(
     JSON.stringify({
-      schema: 4,
+      schema: 5,
+      rollPolicy,
       id,
       mode,
       human,
@@ -282,6 +288,12 @@ export function newGame(
     }),
   );
 }
+
+// Family fixes the first die for each side's opening turn. The policy belongs
+// to this game, even if the player changes Settings before Black rolls.
+const fixesPawn = (game: Game): boolean =>
+  game.rollPolicy === 'opening-pawn' && game.turn <= 2;
+
 export function rollGame(game: Game, roll: number[]): Game {
   if (
     game.phase !== 'roll' ||
@@ -293,7 +305,7 @@ export function rollGame(game: Game, roll: number[]): Game {
   return normalize({
     ...game,
     revision: game.revision + 1,
-    roll: [...roll],
+    roll: fixesPawn(game) ? [1, roll[1], roll[2]] : [...roll],
     moves: [],
     lastMove: null,
   });
@@ -402,14 +414,17 @@ const isSave = (
   (value as { schema?: unknown }).schema === schema &&
   hasExactKeys(value, fields);
 
-// Older saves are brought up to schema 4 one step at a time. A schema-2 save
+// Older saves are brought up to schema 5 one step at a time. A schema-2 save
 // gains the person's side, which was White whenever there was a bot; a schema-3
-// save gains its color option, taken to be the side it recorded. Anything else
-// passes through for the checks.
+// save gains its color option, taken to be the side it recorded. A schema-4
+// save keeps Classic regardless of the current preference.
 function upgrade(value: unknown): unknown {
   let save = value;
   if (isSave(save, 2, SCHEMA_2_FIELDS)) {
-    const legacy = save as Omit<Game, 'schema' | 'human' | 'colour'>;
+    const legacy = save as Omit<
+      Game,
+      'schema' | 'human' | 'colour' | 'rollPolicy'
+    >;
     save = {
       ...legacy,
       schema: 3,
@@ -417,9 +432,11 @@ function upgrade(value: unknown): unknown {
     };
   }
   if (isSave(save, 3, SCHEMA_3_FIELDS)) {
-    const legacy = save as Omit<Game, 'schema' | 'colour'>;
+    const legacy = save as Omit<Game, 'schema' | 'colour' | 'rollPolicy'>;
     save = { ...legacy, schema: 4, colour: legacy.human };
   }
+  if (isSave(save, 4, SCHEMA_4_FIELDS))
+    save = { ...save, schema: 5, rollPolicy: 'standard' };
   return save;
 }
 
@@ -438,7 +455,8 @@ function isDamaged(game: Game): boolean {
     !game ||
     typeof game !== 'object' ||
     !hasExactKeys(game, FIELDS) ||
-    game.schema !== 4 ||
+    game.schema !== 5 ||
+    (game.rollPolicy !== 'standard' && game.rollPolicy !== 'opening-pawn') ||
     typeof game.id !== 'string' ||
     !/^[a-zA-Z0-9-]{1,80}$/.test(game.id) ||
     !(game.mode === 'hotseat' || isBotMode(game.mode)) ||
@@ -456,6 +474,7 @@ function isDamaged(game: Game): boolean {
     !Array.isArray(game.roll) ||
     ![0, 3].includes(game.roll.length) ||
     game.roll.some((n) => !Number.isInteger(n) || n < 1 || n > 6) ||
+    (fixesPawn(game) && game.roll.length > 0 && game.roll[0] !== 1) ||
     !Array.isArray(game.moves) ||
     game.moves.length > 3 ||
     game.moves.some((m) => typeof m !== 'string' || !UCI.test(m)) ||
