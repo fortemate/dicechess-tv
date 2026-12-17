@@ -116,24 +116,38 @@ switching, process eviction and device rotation on hardware before the pilot.
 
 ### Coverage and SonarQube Cloud
 
-After installing the root and web dependencies above, run
-`npm run coverage:web` from the repository root. CI also installs
-`npm ci --prefix native` and runs `npm run coverage` for all three packages.
+Run these commands from the repository root with the pinned Node version.
 
-The scanner analyzes both the player and bench under `web/src/`. Generated
-bundles live outside this tree. All of `web/test/` is test code, including
-the Playwright suite. Only the Node tests (`*.test.ts`) contribute hits.
-Building a bundle does not exercise its UI. Browser runs above are separate
-checks and contribute no hits, even when run locally.
+```sh
+npm ci
+npm ci --prefix web
+(cd web && npx playwright install chromium-headless-shell webkit)
+npm run coverage:web
+```
 
-The Node coverage script writes `coverage/web.lcov` with repository-relative
-paths. It includes unexecuted TS and TSX files with zero hits and skips type
-declarations. The raw line percentage can differ from Sonar's new-code metric.
-If validation fails, compare the report's `SF:` entries with `web/src/` and
-check for missing files, duplicate records or a missing `web/` prefix.
-If the report passes but PR coverage is missing, inspect the sonar job for
-a skipped scan, LCOV import warnings or a change with no executable lines.
-The scan needs the repository token available to trusted CI runs only.
+On Linux, use `install --with-deps` as CI does. To use an installed Chrome
+instead of the headless shell, set `CHROME_CHANNEL=chrome`. The full
+`npm run coverage` also requires `npm ci --prefix native`.
+
+The scanner analyzes both browser targets under `web/src/`. It treats
+`web/test/` as tests. Only the coverage command instruments the original
+TS and TSX with Istanbul before Node and Vite transform them. It builds
+temporary copies under `coverage/browser/`. Normal builds and the standalone
+recovery command use the regular player and bench.
+
+The runner starts every source except type declarations at zero, runs the
+Node tests, then runs the recovery suite in Chromium and WebKit. It collects
+page counters before reloads, navigation and tab teardown. A worker runs
+in a separate global scope, so worker-only code stays at zero. Shared
+core and Vega sources keep their own reports. The merged `coverage/web.lcov`
+has one record per web source. Its line metric counts executable statements
+by line and differs from the previous Node report that counted physical
+lines. Sonar also measures branches and limits PR results to changed code.
+
+For missing hits, check the per-engine summaries and the player and bench
+entry points in the coverage log. Missing browser data or a failed suite
+stops the job before the scan. For import errors, check the repository-relative
+`SF:` paths and Sonar scanner warnings. Only trusted CI runs have a scan token.
 
 ## TV test bench
 

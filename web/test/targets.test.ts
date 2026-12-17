@@ -28,6 +28,9 @@ async function bundle(config: UserConfig) {
   assert.doesNotMatch(String(index.source), /(?:src|href)="\//);
   const worker = files.find((name) => name.startsWith('assets/botTaskWorker-'));
   assert.ok(worker && entry.code.includes(worker.slice('assets/'.length)));
+  for (const file of result.output) {
+    if (file.type === 'chunk') assert.doesNotMatch(file.code, /__coverage__/);
+  }
   const modules = result.output.flatMap((file) =>
     file.type === 'chunk' ? Object.keys(file.modules) : [],
   );

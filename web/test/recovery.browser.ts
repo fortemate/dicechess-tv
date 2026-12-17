@@ -14,6 +14,7 @@ import bench from '../vite.config.ts';
 import { formatBench, parseBench, stepShortcut } from '../src/marks.ts';
 import player from '../vite.player.config.ts';
 import { GAME, LEDGER } from '../src/shims/playerStorage.ts';
+import { collect, output, reload, saveCoverage } from './measure/browser.ts';
 
 let server: PreviewServer;
 let browser: Browser;
@@ -23,6 +24,7 @@ const ledger = 'dicechess-player:' + LEDGER;
 before(async () => {
   server = await preview({
     ...player,
+    build: output('player'),
     configFile: false,
     base: '/web/',
     preview: { host: '127.0.0.1', port: 0 },
@@ -36,11 +38,18 @@ before(async () => {
 after(async () => {
   await browser?.close();
   await server?.close();
+  saveCoverage();
 });
 
 async function fresh(t: TestContext, hasTouch = false) {
   const context = await browser.newContext({ hasTouch });
-  t.after(() => context.close());
+  t.after(async () => {
+    try {
+      for (const page of context.pages()) await collect(page);
+    } finally {
+      await context.close();
+    }
+  });
   context.setDefaultTimeout(6000);
   return context.newPage();
 }
@@ -52,6 +61,7 @@ async function keys(p: Page, ...list: string[]) {
 const read = (p: Page, key = saved) =>
   p.evaluate((k) => localStorage.getItem(k), key);
 async function home(p: Page) {
+  await collect(p);
   await p.goto(url);
   await see(p, 'Play a bot');
 }
@@ -63,6 +73,7 @@ async function roll(p: Page) {
 test('the bench accepts shifted B, C and V but leaves browser shortcuts alone', async (t) => {
   const previewBench = await preview({
     ...bench,
+    build: output('bench'),
     configFile: false,
     base: '/bench/',
     preview: { host: '127.0.0.1', port: 0 },
@@ -147,8 +158,9 @@ test('one writer, handoff after a move, rotation and page restoration', async (t
     ),
   );
   await see(a, 'Try again');
+  await collect(b);
   await b.close();
-  await a.reload();
+  await reload(a);
   await see(a, 'Resume');
   assert.equal(await read(a), committed);
   assert.equal(await read(a, 'dicechess-tv-web:' + GAME), 'bench');
@@ -165,7 +177,7 @@ test('completed game is counted once across reloads', async (t) => {
   assert.equal(JSON.parse(done!).phase, 'ended');
   assert.equal(JSON.parse(counted!).hotseat.black, 1);
   for (let i = 0; i < 2; i++) {
-    await p.reload();
+    await reload(p);
     await see(p, 'Play together');
     assert.equal(await read(p), done);
     assert.equal(await read(p, ledger), counted);
@@ -178,7 +190,7 @@ test('reload during bot search resumes the same game and completes one turn', as
   await p.evaluate(() =>
     localStorage.setItem('dicechess-player:dicechess-tv.playAs.v1', 'b'),
   );
-  await p.reload();
+  await reload(p);
   await see(p, 'Play a bot');
   // Suppress the reply so reload happens with an outstanding job.
   await p.evaluate(() => {
@@ -194,7 +206,7 @@ test('reload during bot search resumes the same game and completes one turn', as
   await keys(p, 'ArrowDown', 'Enter', 'Enter');
   await launched;
   const before = JSON.parse((await read(p))!);
-  await p.reload();
+  await reload(p);
   await see(p, 'Resume');
   await keys(p, 'Enter');
   await p.waitForFunction(
@@ -252,7 +264,7 @@ test('quota failure keeps the new turn in memory and the previous save on disk',
   });
   await see(p, 'Resume');
   await p.getByRole('status').waitFor();
-  await p.reload();
+  await reload(p);
   await see(p, 'Resume');
   assert.equal(await read(p), old);
 });
@@ -267,7 +279,7 @@ test('unreadable game and future ledger require separate confirmations', async (
     },
     [saved, ledger],
   );
-  await p.reload();
+  await reload(p);
   await p.getByText('Reset game…').click();
   await p.getByText('Cancel').click();
   assert.equal(await read(p), '{');
@@ -301,7 +313,7 @@ test('Classic resumes Black with two dice and the board turned', async (t) => {
     },
     { key: saved, value: JSON.stringify(game) },
   );
-  await p.reload();
+  await reload(p);
   await see(p, 'Resume');
   await keys(p, 'Enter');
   await p.getByText('Black to play', { exact: false }).first().waitFor();
@@ -332,7 +344,7 @@ test('keyboard home, active rule, new preference and hotseat rematch', async (t)
     p,
     'All three dice are random from the first roll. A turn can pass without a move.',
   );
-  await p.reload();
+  await reload(p);
   await see(p, 'Play together');
   await keys(p, 'Enter', 'Enter');
   await p.waitForFunction(
@@ -584,7 +596,7 @@ async function resumeTouch(t: TestContext, game: ReturnType<typeof newGame>) {
     },
     { key: saved, value: JSON.stringify(game) },
   );
-  await p.reload();
+  await reload(p);
   await p.getByText('Resume', { exact: true }).tap();
   return p;
 }
@@ -966,7 +978,7 @@ test('audio needs a gesture, uses one soundtrack and remembers master mute', asy
   await mute.tap();
   await p.waitForFunction(() => document.body.dataset.music === 'paused');
   assert.equal(await mute.getAttribute('aria-pressed'), 'true');
-  await p.reload();
+  await reload(p);
   await see(p, 'Resume');
   requests.length = 0;
   await p.getByText('Resume', { exact: true }).tap();
