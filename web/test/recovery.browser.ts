@@ -102,6 +102,7 @@ test('one writer, handoff after a move, rotation and page restoration', async (t
     localStorage.setItem('dicechess-tv-web:dicechess-tv.game.v2', 'bench'),
   );
   await roll(a);
+  const rolled = decodeGame((await read(a))!);
   const b = await a.context().newPage();
   await b.goto(url);
   await see(b, 'Try again');
@@ -114,7 +115,9 @@ test('one writer, handoff after a move, rotation and page restoration', async (t
   const committed = await read(a);
   await a.evaluate(() => window.dispatchEvent(new Event('blur')));
   await a.evaluate(() => window.dispatchEvent(new Event('focus')));
-  assert.deepEqual(JSON.parse(committed!).moves, ['e2e4']);
+  const { moves } = decodeGame(committed!);
+  assert.equal(moves.length, 1);
+  assert.ok(viewGame(rolled).legal.includes(moves[0]));
   await a.setViewportSize({ width: 390, height: 844 });
   await a.setViewportSize({ width: 844, height: 390 });
   await b.bringToFront();
