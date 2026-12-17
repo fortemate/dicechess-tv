@@ -106,6 +106,20 @@ test('the bench accepts shifted B, C and V but leaves browser shortcuts alone', 
   );
 });
 
+// Closing a tab or dispatching pagehide can complete before the browser
+// releases its Web Lock. The player deliberately makes a single, nonqueued
+// attempt, so wait for the other writer to retire before trying to open.
+async function waitForWriterRelease(page: Page) {
+  await page.waitForFunction(
+    async () => {
+      const { held } = await navigator.locks.query();
+      return !held?.some((lock) => lock.name === 'dicechess-player:');
+    },
+    undefined,
+    { polling: 50 },
+  );
+}
+
 test('one writer, handoff after a move, rotation and page restoration', async (t) => {
   const a = await fresh(t);
   await home(a);
@@ -143,6 +157,7 @@ test('one writer, handoff after a move, rotation and page restoration', async (t
       new PageTransitionEvent('pagehide', { persisted: true }),
     ),
   );
+  await waitForWriterRelease(b);
   await b.getByText('Try again').click();
   await see(b, 'Resume');
   await keys(b, 'Enter');
@@ -160,6 +175,8 @@ test('one writer, handoff after a move, rotation and page restoration', async (t
   await see(a, 'Try again');
   await collect(b);
   await b.close();
+  await a.bringToFront();
+  await waitForWriterRelease(a);
   await reload(a);
   await see(a, 'Resume');
   assert.equal(await read(a), committed);
