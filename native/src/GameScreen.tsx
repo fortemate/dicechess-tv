@@ -75,6 +75,7 @@ import { botReply, botToAct, type BotReply } from '../../src/core/bot';
 import {
   screenReducer,
   initialState,
+  isResumable,
   homeOptions,
   menuOptions,
   settingsItems,
@@ -729,6 +730,17 @@ const OWN_SCREENS: {
   about: AboutScreen,
 };
 
+// Results keep the matchup and its final lines visible. Other menus
+// replace the matchup and silence both speakers.
+function boardActivity(active: boolean, kind: Overlay['kind'], game: Game) {
+  const playing = kind === 'none';
+  const result = kind === 'result';
+  return {
+    voiceLive: active && (playing || result),
+    showMenu: !playing && !(result && game.result),
+  };
+}
+
 function matchupThinking(
   options: ScreenOptions,
   searching: boolean,
@@ -832,7 +844,6 @@ export const GameScreen = ({
     guarded,
     pending,
     lastDice,
-    resumable: screenResumable,
   } = screenState;
   React.useEffect(() => {
     dispatch({ kind: 'musicAvailable', available: musicAvailable });
@@ -1218,11 +1229,7 @@ export const GameScreen = ({
     [sounds],
   );
   const stopLine = React.useCallback(() => sounds?.stopLine(), [sounds]);
-  // Lines are picked only while the board is on screen (#202), so a game
-  // waiting behind the home screen says nothing. A bot's last word is said with
-  // the result over the board.
-  const voiceLive =
-    active && (overlay.kind === 'none' || overlay.kind === 'result');
+  const { voiceLive, showMenu } = boardActivity(active, overlay.kind, game);
   const voiceLine = useBotVoice(game, level, {
     onVoiceLine: say,
     holdMs: bubbleHoldMs,
@@ -1265,7 +1272,7 @@ export const GameScreen = ({
   // cursor (screenSpeech.ts). Worked out only while one is on. The screens that
   // take over say their own, and coming back from one opens the menu afresh.
   const reader = useScreenReader();
-  const resumableGame = screenResumable && game.phase !== 'ended';
+  const resumableGame = isResumable(screenState);
   const context: ChoiceContext = {
     game,
     resumableGame,
@@ -1335,9 +1342,6 @@ export const GameScreen = ({
 
   const size = boardSide(width, height);
   const insets = safeInsets(width, height);
-  // The result of a game against the bot is drawn in the matchup HUD like the
-  // game itself, so the bot's last word shows under its badge (#163).
-  const result = overlay.kind === 'result' ? game.result : null;
   const overMenu = menuLine(game, overlay, resumableGame);
   const isFlipped = flipped(game, turnHotseat);
   const screen = {
@@ -1385,7 +1389,7 @@ export const GameScreen = ({
     <View style={screen}>
       {board}
       <View style={{ flex: 1, height: size, paddingLeft: BOARD_GAP }}>
-        {overlay.kind !== 'none' && !result ? (
+        {showMenu ? (
           <>
             {overMenu ? <ModeLine line={overMenu} /> : null}
             <Panel
