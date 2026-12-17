@@ -19,8 +19,7 @@ export function guardClicks() {
     if (e.isPrimary && active.size === 1 && e.button === 0) start = e;
   };
   const move = (e: PointerEvent) => {
-    if (start && start.pointerId === e.pointerId && distance(start, e) > 10)
-      cancel();
+    if (start?.pointerId === e.pointerId && distance(start, e) > 10) cancel();
   };
   const end = (e: PointerEvent) => {
     active.delete(e.pointerId);
