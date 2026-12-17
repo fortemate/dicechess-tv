@@ -422,11 +422,6 @@ const pieceOn = (view: GameView, square: string): string => {
 // The opponent is at work on its turn: rolling, deciding or playing. Once the
 // turn is over it still owes the handoff, but only waits for its last move to
 // be seen, and the screen says the turn is over (#232), not that it plays on.
-const boardActivity = (active: boolean, kind: Overlay['kind']) => ({
-  live: active && kind === 'none',
-  voiceLive: active && (kind === 'none' || kind === 'result'),
-});
-
 const botPlaying = (game: Game): boolean =>
   botOwes(game) && game.phase !== 'handoff';
 
@@ -1226,7 +1221,8 @@ export const GameScreen = ({
   // Lines are picked only while the board is on screen (#202), so a game
   // waiting behind the home screen says nothing. A bot's last word is said with
   // the result over the board.
-  const { live, voiceLive } = boardActivity(active, overlay.kind);
+  const voiceLive =
+    active && (overlay.kind === 'none' || overlay.kind === 'result');
   const voiceLine = useBotVoice(game, level, {
     onVoiceLine: say,
     holdMs: bubbleHoldMs,
@@ -1239,7 +1235,7 @@ export const GameScreen = ({
   // been said, and the next one waits for it. Turned off mid-line, she stops
   // talking and leaves the screen.
   const hostLine = useHostVoice(game, {
-    live,
+    live: voiceLive,
     on: host !== 'off',
     host: host === 'off' ? DEFAULT_HOST : host,
     onVoiceLine: say,

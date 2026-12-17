@@ -74,12 +74,14 @@ the session uses memory for all subsequent changes. Reloading can restore
 only the last successful save. If the game or score history is unreadable,
 close the tab to preserve it or confirm deletion of that item only.
 
-To run the browser recovery tests locally after building the player, run
-these commands from `web/`. The suite starts its own loopback preview.
+Run the browser tests from `web/`. The suite previews the player and bench
+on separate loopback ports.
 Use `CHROME_CHANNEL=chrome npm run test:recovery` for installed Chrome.
 
 ```sh
 npx playwright install chromium webkit
+npm run build
+npm run build:player
 npm run test:recovery
 BROWSER=webkit npm run test:recovery
 ```

@@ -46,12 +46,17 @@ export function installKeyboard(options: KeyboardOptions = {}): () => void {
       event.ctrlKey ||
       event.metaKey ||
       event.altKey ||
-      event.shiftKey ||
       event.isComposing
     )
       return;
     if (event.key === 'Escape' && document.fullscreenElement) return;
     if (isControl(event.target)) return;
+    // Only the bench can claim shifted letters. Keep Shift+Tab, Shift+M
+    // and other modified keys out of both the remote and the exit handler.
+    if (event.shiftKey) {
+      if (!event.repeat && options.onOther?.(event.key)) event.preventDefault();
+      return;
+    }
     if (!event.repeat && options.onAny?.()) {
       event.preventDefault();
       return;
