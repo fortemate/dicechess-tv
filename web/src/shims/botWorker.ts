@@ -1,5 +1,5 @@
 // The browser-only transport for the app's same serialized request protocol.
-import { MMKV } from './mmkv';
+import { MMKV } from '@amazon-devices/react-native-mmkv';
 import { runBotTask } from './botTask';
 import { BOT_REQUEST, BOT_RESPONSE } from '../../../native/src/botJob';
 import { afterDelay, type Activity } from '../../../native/src/activity';

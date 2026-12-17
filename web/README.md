@@ -54,6 +54,35 @@ are required before the pilot.
 include a rights check before adding any audio files. The [portrait notice](../native/portraits/NOTICE.txt)
 applies to the images included in this build.
 
+### Saved games and recovery
+
+Use HTTPS or localhost. One tab at a time holds a Web Lock for the player
+on this origin. To continue elsewhere, close the first tab and choose
+**Try again** in the other one. The second tab then reads the latest save.
+Switching apps or rotating the screen keeps the same session. Leaving the
+page releases the lock. A page restored from the back/forward cache must
+acquire it again. The diagnostic bench keeps separate keys.
+
+Without Web Locks or storage access, play is temporary. If a write fails,
+the session uses memory for all subsequent changes. Reloading can restore
+only the last successful save. If the game or score history is unreadable,
+close the tab to preserve it or confirm deletion of that item only.
+
+To run the browser recovery tests locally after building the player, run
+these commands from `web/`. The suite starts its own loopback preview.
+Use `CHROME_CHANNEL=chrome npm run test:recovery` for installed Chrome.
+
+```sh
+npx playwright install chromium webkit
+npm run test:recovery
+BROWSER=webkit npm run test:recovery
+```
+
+[Browser tests](test/recovery.browser.ts) exercise two tabs, real reloads,
+a pending bot job, a finished match, orientation, temporary play and reset
+confirmation. Focus and page transitions are simulated. Test actual app
+switching, process eviction and device rotation on hardware before the pilot.
+
 ## TV test bench
 
 A way to hand the game to a tester without an emulator. The bench draws the

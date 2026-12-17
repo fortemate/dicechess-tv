@@ -12,7 +12,8 @@
     "check": "tsc --noEmit",
     "test": "node --experimental-strip-types --test test/*.test.ts",
     "build:player": "tsc --noEmit && vite build --config vite.player.config.ts",
-    "preview:player": "vite preview --config vite.player.config.ts --base /web/"
+    "preview:player": "vite preview --config vite.player.config.ts --base /web/",
+    "test:recovery": "node --experimental-strip-types --test test/recovery.browser.ts"
   },
   "dependencies": {
     "react": "19.2.9",
@@ -23,6 +24,7 @@
     "@types/react": "19.2.2",
     "@types/react-dom": "19.2.7",
     "@vitejs/plugin-react": "6.3.1",
+    "playwright": "1.65.1",
     "typescript": "6.0.3",
     "vite": "8.4.3"
   },
