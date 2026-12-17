@@ -10,7 +10,13 @@ import {
   type Game,
 } from '../../src/core/game';
 import { decodeLedger, type Ledger } from '../../src/core/ledger';
-import { fakeTimers, launch, send, type Launched } from './support';
+import {
+  fakeTimers,
+  launch,
+  launchClassic,
+  send,
+  type Launched,
+} from './support';
 
 // Each launch is a fresh process against the same storage, which is what a
 // relaunch is. The app's sounds, music and voices run on the test's clock.
@@ -31,7 +37,7 @@ const store = () =>
 
 test('a turn in progress survives a relaunch exactly as it was left', () => {
   reset();
-  const first = enter(launch());
+  const first = enter(launchClassic());
   // Roll, then play b1c3 with the knight die.
   send(
     'enter',
@@ -69,7 +75,7 @@ test('nothing is saved before the player does anything', () => {
 
 test('the cursor is not part of the saved game', () => {
   reset();
-  const first = enter(launch());
+  const first = enter(launchClassic());
   // After the roll the cursor waits on the g1 knight; Left takes it to b1.
   send('enter', 'left');
   assert.match(first.state(), /cursor b1/);

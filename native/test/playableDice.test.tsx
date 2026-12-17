@@ -12,7 +12,7 @@ import {
   fakeTimers,
   fixedOptions,
   isHost,
-  launch,
+  launchClassic,
   send,
   silentSounds,
   styleOf,
@@ -65,7 +65,7 @@ const looks = (root: Instance): string[] =>
 
 test('on a person’s roll the lost die dims at once and stays dim after an action', () => {
   reset();
-  const { root, state } = launch({
+  const { root, state } = launchClassic({
     options: optionsFor(scheduler(), 'w'),
     sounds: silentSounds(),
   });
@@ -83,7 +83,7 @@ test('on a person’s roll the lost die dims at once and stays dim after an acti
 test('on the opponent’s roll the lost die dims before it plays', () => {
   reset();
   const clock = scheduler();
-  const { root } = launch({
+  const { root } = launchClassic({
     options: optionsFor(clock, 'b'),
     sounds: silentSounds(),
   });

@@ -26,6 +26,7 @@ const mounted = (props: Partial<GameScreenProps> = {}) => {
   const reports = reporter();
   const tree = mount(
     <GameScreen
+      initialFirstTurnPawn={false}
       options={fixedOptions()}
       initialHost="off"
       {...props}

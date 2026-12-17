@@ -472,3 +472,37 @@ test('rolling dice clears lastMove from previous turn', () => {
   assert.equal(game.phase, 'move');
   assert.equal(game.lastMove, null);
 });
+
+test('schema 4 resumes as Classic even between the two opening rolls', () => {
+  const opening = rollGame(newGame('hotseat', 'legacy'), [5, 4, 6]);
+  const legacy: Record<string, unknown> = { ...opening, schema: 4 };
+  delete legacy.rollPolicy;
+  const game = decodeGame(JSON.stringify(legacy));
+  assert.deepEqual(game, opening);
+  assert.deepEqual(rollGame(nextTurn(game), [3, 4, 6]).roll, [3, 4, 6]);
+  assert.throws(() => decodeGame(JSON.stringify({ ...legacy, schema: 5 })));
+  assert.throws(() =>
+    decodeGame(JSON.stringify({ ...legacy, rollPolicy: 'opening-pawn' })),
+  );
+  for (const rollPolicy of ['unknown', null, 'opening-pawn'])
+    assert.throws(() => decodeGame(JSON.stringify({ ...opening, rollPolicy })));
+});
+
+test('Family validates even the replaced die and preserves the raw roll', () => {
+  const game = newGame(
+    'hotseat',
+    'family',
+    undefined,
+    null,
+    null,
+    'opening-pawn',
+  );
+  assert.throws(() => rollGame(game, [0, 4, 6]));
+  const raw = [5, 4, 6];
+  const rolled = rollGame(game, raw);
+  assert.deepEqual(raw, [5, 4, 6]);
+  assert.deepEqual(rolled.roll, [1, 4, 6]);
+  const partial = moveGame(rolled, 'e2e4');
+  assert.equal(partial.phase, 'move');
+  assert.deepEqual(decodeGame(JSON.stringify(partial)), partial);
+});

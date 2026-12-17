@@ -39,7 +39,11 @@ type Mounted = { root: Instance; state: () => string };
 const mountHome = (): Mounted => {
   const reports = reporter();
   const tree = mount(
-    React.createElement(GameScreen, { options, onState: reports.onState }),
+    React.createElement(GameScreen, {
+      initialFirstTurnPawn: false,
+      options,
+      onState: reports.onState,
+    }),
   );
   return { root: tree.root, state: reports.state };
 };
