@@ -12,6 +12,7 @@ export default tseslint.config(
   {
     ignores: [
       'native/',
+      'coverage/',
       'site/dist/',
       'site/.astro/',
       'web/dist/',

@@ -1,3 +1,7 @@
+function distance(a: MouseEvent, b: MouseEvent) {
+  return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+}
+
 // Let the browser synthesize a single click, including for assistive input.
 // Never cancel pointerdown or touchmove: scrolling and pinch zoom stay native.
 export function guardClicks() {
@@ -15,12 +19,7 @@ export function guardClicks() {
     if (e.isPrimary && active.size === 1 && e.button === 0) start = e;
   };
   const move = (e: PointerEvent) => {
-    if (
-      start &&
-      start.pointerId === e.pointerId &&
-      Math.hypot(start.clientX - e.clientX, start.clientY - e.clientY) > 10
-    )
-      cancel();
+    if (start?.pointerId === e.pointerId && distance(start, e) > 10) cancel();
   };
   const end = (e: PointerEvent) => {
     active.delete(e.pointerId);
@@ -43,8 +42,7 @@ export function guardClicks() {
     const duplicate =
       previous &&
       e.timeStamp - previous.timeStamp < 300 &&
-      Math.hypot(previous.clientX - e.clientX, previous.clientY - e.clientY) <
-        8;
+      distance(previous, e) < 8;
     if (!released || duplicate) {
       e.stopImmediatePropagation();
       e.preventDefault();

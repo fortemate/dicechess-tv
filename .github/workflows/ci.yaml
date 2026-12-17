@@ -136,6 +136,9 @@ jobs:
       - run: npm ci
       - run: npm ci --prefix native
       - run: npm ci --prefix web
+      - name: Install Playwright browsers for web coverage
+        working-directory: web
+        run: ./node_modules/.bin/playwright install --with-deps chromium-headless-shell webkit
       - run: npm run coverage
       - name: SonarQube Scan
         if: env.HAS_SONAR == 'true'

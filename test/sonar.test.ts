@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { completeReport, webReport } from '../scripts/coverage-web.ts';
+import { validateWebReport, webReport } from '../scripts/coverage-web.ts';
 import { reportPath, testFiles } from '../scripts/coverage-native.ts';
 
 // A property's value as the scanner reads it: a line that ends in a backslash
@@ -41,20 +41,19 @@ test('SonarQube scopes both browser targets and keeps browser suites in tests', 
   ]);
 });
 
-test('web LCOV preserves hits, includes unloaded TSX and rejects ambiguous paths', () => {
-  const measured =
-    'TN:\nSF:web/src/marks.ts\nDA:1,2\nLH:1\nLF:1\nend_of_record\n';
+test('web LCOV requires unique repository paths, unloaded sources and measured hits', () => {
   const sources = ['web/src/marks.ts', 'web/src/Home.tsx'];
-  const report = completeReport(measured, sources);
-  assert.ok(report.startsWith(measured));
-  const home = report.slice(measured.length);
-  assert.ok(home.startsWith('TN:\nSF:web/src/Home.tsx\nDA:1,0\n'));
-  assert.doesNotMatch(home, /^DA:\d+,[1-9]/m);
-  assert.match(home, /LH:0\nLF:[1-9]\d*\nend_of_record\n$/);
-  assert.throws(() => completeReport(measured.repeat(2), sources), /duplicate/);
+  const hit = 'SF:web/src/marks.ts\nDA:1,2\nend_of_record\n';
+  const zero = 'SF:web/src/Home.tsx\nDA:1,0\nend_of_record\n';
+  validateWebReport(hit + zero, sources);
+  assert.throws(() => validateWebReport(hit, sources), /one LCOV/);
+  assert.throws(() => validateWebReport(hit + hit + zero, sources), /one LCOV/);
   assert.throws(
-    () => completeReport(measured.replace('web/', ''), sources),
-    /Unexpected/,
+    () => validateWebReport(hit.replace('web/', '') + zero, sources),
+    /one LCOV/,
   );
-  assert.throws(() => completeReport('', sources), /No web sources/);
+  assert.throws(
+    () => validateWebReport(hit.replace('1,2', '1,0') + zero, sources),
+    /no line hits/,
+  );
 });
