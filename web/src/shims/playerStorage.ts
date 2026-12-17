@@ -1,0 +1,146 @@
+// One snapshot of the player namespace per lock tenure. A failed write
+// switches the whole session to memory, including deletes and later reads.
+const PREFIX = 'dicechess-player:';
+export const GAME = 'dicechess-tv.game.v2';
+export const LEDGER = 'dicechess-tv.ledger.v1';
+
+export class PlayerStorage {
+  private values = new Map<string, string>();
+  private disk?: Storage;
+  private listeners = new Set<() => void>();
+
+  constructor(disk?: Storage) {
+    if (!disk) return;
+    try {
+      for (let i = 0; i < disk.length; i++) {
+        const name = disk.key(i);
+        if (!name?.startsWith(PREFIX)) continue;
+        const key = name.slice(PREFIX.length);
+        if (key.startsWith('dicechess-tv.bot.')) continue;
+        const value = disk.getItem(name);
+        if (value !== null) this.values.set(key, value);
+      }
+      this.disk = disk;
+    } catch {
+      this.values.clear();
+    }
+  }
+
+  temporary = () => !this.disk;
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
+
+  getString(key: string) {
+    return this.values.get(key);
+  }
+
+  write(key: string, value?: string) {
+    const previous = this.values.get(key);
+    if (value === undefined) this.values.delete(key);
+    else this.values.set(key, value);
+    // Worker messages are private to the current page and never restored.
+    if (!this.disk || key.startsWith('dicechess-tv.bot.')) return;
+    try {
+      const name = PREFIX + key;
+      if ((this.disk.getItem(name) ?? undefined) !== previous)
+        throw new Error('Storage changed');
+      if (value === undefined) this.disk.removeItem(name);
+      else this.disk.setItem(name, value);
+    } catch {
+      this.disk = undefined;
+      for (const listener of this.listeners) listener();
+    }
+  }
+
+  // A restored temporary page also gets a fresh worker mailbox.
+  memoryCopy() {
+    const copy = new PlayerStorage();
+    for (const [key, value] of this.values) {
+      if (!key.startsWith('dicechess-tv.bot.')) copy.values.set(key, value);
+    }
+    return copy;
+  }
+
+  detach() {
+    this.disk = undefined;
+    this.listeners.clear();
+  }
+}
+
+let active: PlayerStorage | undefined;
+
+// An old worker retains its own detached store, never the next owner's.
+export class MMKV {
+  private readonly storage: PlayerStorage;
+  constructor() {
+    if (!active) throw new Error('Player storage is not open');
+    this.storage = active;
+  }
+  getString(key: string) {
+    return this.storage.getString(key);
+  }
+  set(key: string, value: string) {
+    this.storage.write(key, value);
+  }
+  delete(key: string) {
+    this.storage.write(key);
+  }
+}
+
+function persistentStore() {
+  try {
+    return new PlayerStorage(window.localStorage);
+  } catch {
+    return new PlayerStorage();
+  }
+}
+
+export function openPlayer(
+  show: (store: PlayerStorage | null) => void,
+  temporary?: PlayerStorage,
+) {
+  let closed = false;
+  let release: (() => void) | undefined;
+  const start = (store: PlayerStorage) => {
+    if (closed) return;
+    active = store;
+    show(store);
+  };
+  async function acquire() {
+    if (temporary) {
+      start(temporary);
+      return;
+    }
+    // Do not queue a stale tab. A retry always opens the latest disk state.
+    await navigator.locks.request(
+      PREFIX,
+      { ifAvailable: true },
+      async (lock) => {
+        if (closed) return;
+        if (!lock) {
+          show(null);
+          return;
+        }
+        const held = new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        start(persistentStore());
+        await held;
+      },
+    );
+  }
+  // An insecure context can lack Web Locks. A sandbox can reject access.
+  void acquire().catch(() => {
+    if (!release) start(new PlayerStorage());
+  });
+  return () => {
+    closed = true;
+    active?.detach();
+    active = undefined;
+    release?.();
+  };
+}

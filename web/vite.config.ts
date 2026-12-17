@@ -48,7 +48,6 @@ export function browserConfig(target: 'player' | 'bench') {
     // move interrupts, and without this the bench went black on the bot's turn.
     define: {
       global: 'globalThis',
-      'import.meta.env.DICECHESS_TARGET': JSON.stringify(target),
     },
     plugins: [player ? playerAudio() : benchSquare(), react()],
     resolve: {
@@ -63,7 +62,7 @@ export function browserConfig(target: 'player' | 'bench') {
         },
         {
           find: '@amazon-devices/react-native-mmkv',
-          replacement: shim('mmkv.ts'),
+          replacement: shim(player ? 'playerStorage.ts' : 'mmkv.ts'),
         },
         {
           find: '@amazon-devices/react-native-svg',

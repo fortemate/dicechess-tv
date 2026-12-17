@@ -25,3 +25,37 @@ button {
   border: none;
   border-radius: 0.75rem;
 }
+
+#root {
+  background: #242135;
+  color: #fff;
+  font:
+    1rem system-ui,
+    sans-serif;
+}
+.session {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+}
+.session main {
+  flex: 1;
+  min-height: 0;
+}
+aside {
+  background: #ffe5ac;
+  color: #242135;
+  padding: 0.5rem;
+  text-align: center;
+}
+section {
+  padding: 1rem;
+  text-align: center;
+  max-height: 100%;
+  overflow: auto;
+  box-sizing: border-box;
+}
+section button {
+  margin: 0.3rem;
+}
