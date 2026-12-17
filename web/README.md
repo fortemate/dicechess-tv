@@ -19,21 +19,37 @@ npm run preview:player --prefix web
 
 Open `/web/` on the preview server, normally <http://localhost:4173/web/>.
 The standalone output is `web/player/dist/`. Serve its contents under a
-directory with a trailing slash. Assets, portraits and the worker resolve
-relative to that directory. The site workflow publishes only the bench.
+directory with a trailing slash. The site workflow publishes only the bench.
 
-For a smoke test, open `/web/?view=compare&ui=1`. Expect one game with no
-testing controls. On first launch press Escape to skip the tutorial offer.
-Set **Play as** to **Black** in Settings, then choose **Play the computer**
-and **Rolly**. Use arrows to navigate, Enter to select, M for the menu and
-Escape to go back. Verify the bot makes a move, resize the window and reload.
-Check that you can resume the same game and that B, C and V do not switch
-views. Back from home should offer a return button. After returning, one
-arrow press should still move the selection by one item.
+[The build tests](test/targets.test.ts) check relative HTML references, the
+worker and portrait files referenced by the player bundle, the silent audio
+adapter and the absence of audio files. Use the browser check below to verify
+loading and rendering.
+
+### Player smoke test
+
+Open `/web/?view=compare&ui=1` in a fresh browser profile with the Network
+panel open. Use arrows to navigate, Enter to select, M for the menu and Escape
+to go back.
+
+1. Expect one game with no testing controls. Check that Thinkle's portrait
+   appears on the tutorial offer. Press Escape to skip it.
+2. Set **Play as** to **Black** in Settings. Choose **Play the computer**
+   and check that Rolly's card shows his portrait. Select Rolly and look for
+   a caption in his speech bubble while he plays the first turn.
+3. Check that the JavaScript, CSS, portrait PNGs and bot worker load from
+   `/web/assets/` without errors. Expect no audio requests or playback.
+4. Resize the window and reload. Check that you can resume the same game
+   and that B, C and V do not switch views. Back from home should offer a
+   return button. After returning, one arrow press should move the selection
+   by one item.
+
+The portrait, caption, network and bot checks passed locally in headless
+Chrome and Playwright WebKit. Physical phone and tablet checks are pending.
 
 This first build uses the TV layout and a keyboard. [Touch and mouse input](https://github.com/fortemate/dicechess-tv/issues/584)
 and [responsive layouts](https://github.com/fortemate/dicechess-tv/issues/599)
-are required before the pilot. Captions work while the player is silent.
+are required before the pilot.
 [Audio and interruption handling](https://github.com/fortemate/dicechess-tv/issues/600)
 include a rights check before adding any audio files. The [portrait notice](../native/portraits/NOTICE.txt)
 applies to the images included in this build.

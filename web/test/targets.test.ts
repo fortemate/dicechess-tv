@@ -52,7 +52,12 @@ test('the player builds with production squares, its own saves and no bench cont
     files.some((name) => /\.(mp3|wav|ogg|m4a)$/i.test(name)),
     false,
   );
-  assert.ok(files.some((name) => name.startsWith('assets/rolly-card-')));
+  for (const character of ['thinkle', 'rolly']) {
+    const card = files.find((name) =>
+      name.startsWith(`assets/${character}-card-`),
+    );
+    assert.ok(card && code.includes(card.slice('assets/'.length)), character);
+  }
   assert.match(code, /dicechess-player:/);
   assert.doesNotMatch(code, /dicechess-tv-web:|globalThis\.fetch\s*=/);
 });

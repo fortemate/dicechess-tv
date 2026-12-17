@@ -8,6 +8,7 @@ import react from '@vitejs/plugin-react';
 const here = dirname(fileURLToPath(import.meta.url));
 const shim = (file: string) => resolve(here, 'src/shims', file);
 const board = resolve(here, '../native/src/Board.tsx');
+const app = resolve(here, '../native/src/App.tsx');
 
 const benchSquare = (): Plugin => ({
   name: 'bench-square',
@@ -19,15 +20,16 @@ const benchSquare = (): Plugin => ({
   },
 });
 
-// The bench's audio permission does not cover the player. Keep caption
-// timing from sound.ts, but give App silent factories until #600.
+// Keep caption timing from sound.ts, but give App silent factories until
+// the browser audio and distribution checks in #600.
 const playerAudio = (): Plugin => ({
   name: 'player-audio',
   enforce: 'pre',
   resolveId(source, importer) {
     if (
       (source === './music' || source === './sound') &&
-      importer === resolve(here, '../native/src/App.tsx')
+      importer &&
+      resolve(importer) === app
     )
       return shim('playerAudio.ts');
     return null;
