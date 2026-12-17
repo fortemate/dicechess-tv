@@ -80,7 +80,7 @@ const Card = ({
   return (
     <View
       testID="opponent"
-      {...React.useContext(Targets).option?.(index)}
+      {...React.useContext(Targets).option?.(index, focused)}
       // No `accessible`: on Vega it makes a view focusable, and the remote's
       // focus is the reducer's (Option.tsx).
       role="button"

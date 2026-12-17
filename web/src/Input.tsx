@@ -4,8 +4,8 @@ import { Targets, type InputHost } from '../../native/src/directInput';
 
 // React Native Web forwards click and dataSet to the rendered View.
 // Use the square's own identity, including during the board's flip animation.
-const target = (id: string, onClick: () => void) => ({
-  dataSet: { action: id },
+const target = (id: string, onClick: () => void, focused?: boolean) => ({
+  dataSet: { action: id, focused: focused || undefined },
   onClick,
 });
 
@@ -22,11 +22,31 @@ export const Input: InputHost = ({
   back,
   adjust,
 }) => {
+  // The shared remote moves a logical cursor without moving DOM focus.
+  // Leave manual scrolling alone between cursor changes and resizes.
+  const sheet = React.useRef<HTMLDivElement>(null);
+  const last = React.useRef<Element | null>(null);
+  React.useLayoutEffect(() => {
+    const current = sheet.current?.querySelector('[data-focused]') ?? null;
+    if (current !== last.current) current?.scrollIntoView({ block: 'nearest' });
+    last.current = current;
+  });
+  React.useLayoutEffect(() => {
+    if (!sheet.current) return;
+    const observer = new ResizeObserver(() =>
+      last.current?.scrollIntoView({ block: 'nearest' }),
+    );
+    observer.observe(sheet.current);
+    return () => observer.disconnect();
+  }, [page]);
+
   return (
     <Targets.Provider
       value={{
         square: square && ((s) => target(s, () => square(s))),
-        option: option && ((i) => target('option-' + i, () => option(i))),
+        option:
+          option &&
+          ((i, focused) => target('option-' + i, () => option(i), focused)),
         primary: primary && target('dice', primary.run),
       }}
     >
@@ -35,7 +55,7 @@ export const Input: InputHost = ({
         {match ? (
           <Match match={match} />
         ) : (
-          <div key={page} className={'sheet ' + page}>
+          <div ref={sheet} key={page} className={'sheet ' + page}>
             {children}
           </div>
         )}

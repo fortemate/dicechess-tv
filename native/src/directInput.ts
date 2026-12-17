@@ -33,6 +33,6 @@ export type InputHost = React.ComponentType<
 >;
 export const Targets = React.createContext<{
   square?: (square: Square) => object;
-  option?: (index: number) => object;
+  option?: (index: number, focused: boolean) => object;
   primary?: object;
 }>({});

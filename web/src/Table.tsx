@@ -1,4 +1,5 @@
 import React from 'react';
+import { voiceCaption } from '../../src/core/voiceCaption';
 import { isBotMode, sideName, opposite } from '../../src/core/game';
 import { opponentName } from '../../src/core/announcements';
 import { Portrait, PORTRAIT_OF } from '../../native/src/Portrait';
@@ -67,10 +68,11 @@ export function Match({ match }: { match: NonNullable<InputLayout['match']> }) {
             · {bot && game.human ? sideName(opposite(game.human)) : 'Hot Seat'}
           </span>
           <div className="caption" aria-live="polite">
-            {caption ||
-              (bot && game.human
+            {caption
+              ? voiceCaption(caption)
+              : bot && game.human
                 ? 'You play ' + sideName(game.human) + '.'
-                : 'Two players · One board')}
+                : 'Two players · One board'}
           </div>
         </div>
       </header>

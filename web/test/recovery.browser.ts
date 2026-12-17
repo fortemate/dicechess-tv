@@ -861,3 +861,37 @@ test('lesson dice and roll remain reachable beside scrollable instructions', asy
   await hit(p, 'a2').tap();
   await selected(p, 'a2');
 });
+
+test('keyboard focus stays inside a scrollable sheet after rotation', async (t) => {
+  const p = await fresh(t);
+  await resize(p, 390, 844);
+  await home(p);
+  await p.getByText('Settings', { exact: true }).click();
+  await keys(p, ...Array<string>(7).fill('ArrowDown'));
+  await resize(p, 568, 272);
+  const check = async (index: number) => {
+    const sheet = await visibleBox(p, '.sheet');
+    const item = await visibleBox(p, '[data-action="option-' + index + '"]');
+    assert.ok(
+      item.y >= sheet.y - 1 &&
+        item.y + item.height <= sheet.y + sheet.height + 1,
+    );
+  };
+  await check(7);
+  await keys(p, ...Array<string>(7).fill('ArrowUp'));
+  await check(0);
+  await keys(p, ...Array<string>(7).fill('ArrowDown'));
+  await check(7);
+});
+
+test('the responsive caption uses U.S. spelling for Thinkle’s introduction', async (t) => {
+  const p = await fresh(t);
+  await p.addInitScript(() => {
+    localStorage.setItem('dicechess-player:dicechess-tv.host.v1', 'thinkle');
+    // Keep the first recorded introduction first in the shuffle.
+    Math.random = () => 0.99999;
+  });
+  await home(p);
+  await p.getByText('Play together').click();
+  await see(p, 'Hmm... the dice favor no one, young or old.');
+});
