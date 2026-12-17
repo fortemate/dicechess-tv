@@ -421,6 +421,36 @@ for (const color of ['White', 'Black']) {
   );
 }
 
+for (const bot of [false, true]) {
+  test(
+    'holding Enter on Home does not ' +
+      (bot ? 'choose an opponent' : 'roll the dice'),
+    async (t) => {
+      const p = await fresh(t);
+      await home(p);
+      if (bot) await keys(p, 'ArrowDown');
+      const prompt = bot ? 'Choose your opponent' : 'OK: roll three dice';
+      await p.keyboard.down('Enter');
+      await see(p, prompt);
+      // A repeat now targets the document because Home has unmounted.
+      await p.keyboard.down('Enter');
+      await p.keyboard.up('Enter');
+      await p.evaluate(
+        () =>
+          new Promise<void>((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+          ),
+      );
+      assert.equal(
+        await p.getByText(prompt, { exact: true }).isVisible(),
+        true,
+      );
+      await keys(p, 'Enter');
+      await p.getByText(prompt, { exact: true }).waitFor({ state: 'hidden' });
+    },
+  );
+}
+
 // Hold a real reply at the worker boundary. No production timing overrides.
 for (const replace of [false, true]) {
   test(

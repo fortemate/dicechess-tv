@@ -64,8 +64,12 @@ export function installKeyboard(options: KeyboardOptions = {}): () => void {
     const button = REMOTE[event.key];
     if (button) {
       event.preventDefault();
+      const code = event.code || event.key;
+      // A DOM button can unmount on keydown. Its repeats belong to the
+      // original press, never to the screen that replaced it.
+      if (event.repeat && held.get(code) !== button) return;
       if (!event.repeat) options.onPress?.(button);
-      held.set(event.code || event.key, button);
+      held.set(code, button);
       deliver({ eventType: button, eventKeyAction: DOWN });
       return;
     }
