@@ -15,6 +15,7 @@ export default tseslint.config(
       'site/dist/',
       'site/.astro/',
       'web/dist/',
+      'web/player/dist/',
       'dist/',
       'dist-vega/',
     ],

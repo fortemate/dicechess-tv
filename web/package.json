@@ -4,13 +4,15 @@
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "module",
-  "description": "A browser test bench for Dice Chess TV: the screens in native/src/ on react-native-web, driven from the keyboard, with switchable board marks and a colour-vision simulation. Not the product; see README.md.",
+  "description": "Dice Chess Web Edition and the browser test bench for Dice Chess TV.",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "check": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test test/*.test.ts"
+    "test": "node --experimental-strip-types --test test/*.test.ts",
+    "build:player": "tsc --noEmit && vite build --config vite.player.config.ts",
+    "preview:player": "vite preview --config vite.player.config.ts --base /web/"
   },
   "dependencies": {
     "react": "19.2.9",

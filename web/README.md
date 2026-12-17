@@ -1,4 +1,44 @@
-# The browser test bench
+# Dice Chess in the browser
+
+## Web Edition
+
+The player and the TV test bench share React Native Web, the game controller,
+keyboard input and the bot worker. Each has its own entry, build output and
+storage prefix. Both need the root engine install and the web dependencies.
+The Vega SDK and a native install are unnecessary.
+
+From the repository root, run the following to try the player.
+
+```bash
+npm ci
+npm ci --prefix web
+npm test --prefix web
+npm run build:player --prefix web
+npm run preview:player --prefix web
+```
+
+Open `/web/` on the preview server, normally <http://localhost:4173/web/>.
+The standalone output is `web/player/dist/`. Serve its contents under a
+directory with a trailing slash. Assets, portraits and the worker resolve
+relative to that directory. The site workflow publishes only the bench.
+
+For a smoke test, open `/web/?view=compare&ui=1`. Expect one game with no
+testing controls. On first launch press Escape to skip the tutorial offer.
+Set **Play as** to **Black** in Settings, then choose **Play the computer**
+and **Rolly**. Use arrows to navigate, Enter to select, M for the menu and
+Escape to go back. Verify the bot makes a move, resize the window and reload.
+Check that you can resume the same game and that B, C and V do not switch
+views. Back from home should offer a return button. After returning, one
+arrow press should still move the selection by one item.
+
+This first build uses the TV layout and a keyboard. [Touch and mouse input](https://github.com/fortemate/dicechess-tv/issues/584)
+and [responsive layouts](https://github.com/fortemate/dicechess-tv/issues/599)
+are required before the pilot. Captions work while the player is silent.
+[Audio and interruption handling](https://github.com/fortemate/dicechess-tv/issues/600)
+include a rights check before adding any audio files. The [portrait notice](../native/portraits/NOTICE.txt)
+applies to the images included in this build.
+
+## TV test bench
 
 A way to hand the game to a tester without an emulator. The bench draws the
 screens in [`native/src/`](../native/src/) with
@@ -20,7 +60,7 @@ a browser, not from the Vega Virtual Device or a Fire TV Stick: colors on a
 monitor, a keyboard's repeat rate and the browser's media stack all differ from
 the television's.
 
-## Running it
+### Running the bench
 
 ```bash
 npm ci           # at the root: the engine, which src/core/ imports
@@ -41,7 +81,7 @@ touches the bench or what it draws
 tester pages it is unlisted: nothing links to it, and it asks search engines
 not to index it.
 
-## Keys
+### Bench keys
 
 | Key                 | Remote                                                                                            |
 | ------------------- | ------------------------------------------------------------------------------------------------- |
@@ -59,7 +99,7 @@ game and settings; the browser keeps them otherwise, like the television. A
 browser with nothing saved opens as a fresh install does, on Thinkle's offer of
 the tutorial (#244).
 
-## Variants in the address
+### Variants in the address
 
 Every choice is in the page's address, and only what differs from the television
 is written, so the bare address is the game as it ships. **Tester link** copies
@@ -95,14 +135,14 @@ The simulation uses the severity-1 matrices of Machado, Oliveira and Fernandes
 shows where colors collapse into each other; it does not replace testers with
 those deficiencies.
 
-## How it is put together
+### How the bench is put together
 
 - [`vite.config.ts`](vite.config.ts) aliases every `@amazon-devices/*` package to a
   stand-in in [`src/shims/`](src/shims/), and swaps one import:
   `native/src/Board.tsx` draws its squares with `src/Square.tsx` here.
 - `react-native` is react-native-web, except that the window is always 960 x 540,
   the size Vega reports.
-- The sounds are the vendored cues in `native/sounds/`, played on HTML audio
+- The effects come from the audio sprite in `native/sprite/`, played on HTML audio
   elements. The music is left out: the app finds no catalog and leaves the
   Music row out of Settings.
 - React is pinned to the version `native/` uses, so both draw with the same

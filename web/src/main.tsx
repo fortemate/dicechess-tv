@@ -10,7 +10,9 @@ import { THEME } from '../../native/src/theme';
 import type { Direction } from '../../src/core/cursor';
 import { TV_HEIGHT, TV_WIDTH } from './shims/react-native';
 import { onAppExit } from './shims/kepler';
+import { registerEffects } from './shims/w3cmedia';
 import { clearSaved } from './shims/mmkv';
+import { useScale } from './useScale';
 import { installKeyboard } from './keyboard';
 import { CvdFilters, filterOf } from './Cvd';
 import { Carried } from './Square';
@@ -43,6 +45,20 @@ import {
 import icon from '../../native/icon/icon-512.png';
 import './bench.css';
 
+const effects = import.meta.glob<string>('../../native/sprite/*.mp3', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+});
+registerEffects(
+  Object.fromEntries(
+    Object.entries(effects).map(([file, url]) => [
+      file.replace('../../native/sprite/', '/pkg/assets/sfx/'),
+      url,
+    ]),
+  ),
+);
+
 // The bench plays without music: the app looks for its catalog on the
 // device's file system, and finding none it leaves music out of the menu.
 const devicePath = /^file:\/\/\/pkg\//;
@@ -68,27 +84,6 @@ const update = (next: Bench) => {
 
 const setMark = <Name extends MarkName>(name: Name, value: Marks[Name]) =>
   update({ ...getBench(), marks: { ...getBench().marks, [name]: value } });
-
-// The largest 16:9 stage that fits under the controls.
-const useScale = (host: React.RefObject<HTMLElement | null>) => {
-  const [scale, setScale] = React.useState(1);
-  React.useLayoutEffect(() => {
-    const element = host.current;
-    if (!element) return;
-    const fit = () =>
-      setScale(
-        Math.min(
-          element.clientWidth / TV_WIDTH,
-          element.clientHeight / TV_HEIGHT,
-        ),
-      );
-    fit();
-    const observer = new ResizeObserver(fit);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [host]);
-  return scale;
-};
 
 const LABELS: Record<MarkName, string> = {
   movable: 'Can move',
@@ -305,11 +300,11 @@ const Bench = () => {
   const [cursors, setCursors] = React.useState(INITIAL_COMPARE_CURSORS);
 
   React.useEffect(() => {
-    onAppExit(() => {
+    const detachExit = onAppExit(() => {
       exitedRef.current = true;
       setExited(true);
     });
-    return installKeyboard({
+    const detachKeyboard = installKeyboard({
       onAny: () => {
         if (getBench().view === 'compare') return false;
         if (!exitedRef.current) return false;
@@ -333,6 +328,10 @@ const Bench = () => {
         return true;
       },
     });
+    return () => {
+      detachKeyboard();
+      detachExit();
+    };
   }, []);
 
   return (

@@ -28,7 +28,7 @@ run = "lefthook run pre-commit --all-files"
 # --- Checks: the same as CI ---
 
 [tasks.check]
-description = "✅ Run every check CI runs: types, lint, format, tests, the Metro bundle and the test bench"
+description = "✅ Run every check CI runs: types, lint, format, tests, the Metro bundle and both browser targets"
 run = [
   "npm run check",
   "npm run lint",
@@ -42,6 +42,7 @@ run = [
   "npm run bundle --prefix native",
   "npm test --prefix web",
   "npm run build --prefix web",
+  "npm run build:player --prefix web",
 ]
 
 [tasks.test]

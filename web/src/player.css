@@ -1,0 +1,27 @@
+body {
+  margin: 0;
+}
+
+main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+main > div {
+  flex: none;
+}
+
+button {
+  background: #ffe5ac;
+  color: #242135;
+  font:
+    600 1.125rem system-ui,
+    sans-serif;
+  padding: 1rem 1.5rem;
+  border: none;
+  border-radius: 0.75rem;
+}
