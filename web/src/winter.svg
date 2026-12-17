@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="70" viewBox="0 0 360 70">
+  <defs>
+    <radialGradient id="halo">
+      <stop stop-color="#ffce72" stop-opacity=".85"/>
+      <stop offset="1" stop-color="#ffba52" stop-opacity="0"/>
+    </radialGradient>
+    <g id="bulb">
+      <circle cy="7" r="15" fill="url(#halo)"/>
+      <path d="M0 0v5" stroke="#092434" stroke-width="3"/>
+      <ellipse cy="8" rx="3.5" ry="5" fill="#ffefae"/>
+    </g>
+    <g id="star">
+      <circle cy="19" r="23" fill="url(#halo)"/>
+      <path d="M0 0v15" stroke="#ce9651"/>
+      <path d="M0 8 3 16 12 16 5 21 7 30 0 25-7 30-5 21-12 16-3 16Z" fill="#ffdc84"/>
+      <path d="M0 11 0 20 9 17 3 21 6 27 0 23-6 27-3 21-9 17-2 17Z" fill="#fff3bc"/>
+    </g>
+  </defs>
+  <path d="M0 -3Q90 50 180 -3Q270 50 360 -3" fill="none" stroke="#103035" stroke-width="4"/>
+  <use href="#bulb" x="20" y="7"/><use href="#bulb" x="54" y="19"/>
+  <use href="#star" x="90" y="23"/>
+  <use href="#bulb" x="126" y="19"/><use href="#bulb" x="160" y="7"/>
+  <use href="#bulb" x="200" y="7"/><use href="#bulb" x="234" y="19"/>
+  <use href="#star" x="270" y="23"/>
+  <use href="#bulb" x="306" y="19"/><use href="#bulb" x="340" y="7"/>
+</svg>

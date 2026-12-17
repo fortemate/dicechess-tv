@@ -27,6 +27,11 @@ const portraits: Partial<Record<HomeId, string>> = {
 };
 
 export function Home({ state, dispatch }: HomeProps) {
+  // Local calendar dates for the 2026 holiday launch only.
+  const now = Date.now();
+  const winter =
+    now >= new Date(2026, 11, 17).getTime() &&
+    now < new Date(2027, 0, 8).getTime();
   const menu = React.useRef<HTMLDivElement>(null);
   const items = homeItems(isResumable(state));
   const index = state.overlay.kind === 'home' ? state.overlay.index : 0;
@@ -80,7 +85,7 @@ export function Home({ state, dispatch }: HomeProps) {
       e.preventDefault();
   };
   return (
-    <div className="lobby" onKeyDown={navigate}>
+    <div className={winter ? 'lobby winter' : 'lobby'} onKeyDown={navigate}>
       <div className="lobby-left">
         <div className="wordmark">FORTEMATE</div>
         <h1>Dice Chess</h1>

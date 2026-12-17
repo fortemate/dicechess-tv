@@ -1082,3 +1082,16 @@ test('focus while hidden cannot advance the bot turn', async (t) => {
   );
   assert.equal(decodeGame((await read(p))!).id, decodeGame(held!).id);
 });
+
+test('holiday lights are limited to the launch season and Home', async (t) => {
+  const p = await fresh(t);
+  await p.clock.setFixedTime(new Date('2026-12-25T12:00:00Z'));
+  await home(p);
+  assert.ok(await p.locator('.lobby.winter').isVisible());
+  await keys(p, 'Enter');
+  await p.locator('.squares').waitFor();
+  assert.equal(await p.locator('.winter').count(), 0);
+  await p.clock.setFixedTime(new Date('2027-01-09T12:00:00Z'));
+  await home(p);
+  assert.equal(await p.locator('.winter').count(), 0);
+});
