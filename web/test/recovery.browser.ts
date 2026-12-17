@@ -10,6 +10,8 @@ import { test, before, after, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium, webkit, type Browser, type Page } from 'playwright';
 import { preview, type PreviewServer } from 'vite';
+import bench from '../vite.config.ts';
+import { formatBench, parseBench, stepShortcut } from '../src/marks.ts';
 import player from '../vite.player.config.ts';
 import { GAME, LEDGER } from '../src/shims/playerStorage.ts';
 
@@ -57,6 +59,41 @@ async function roll(p: Page) {
   await keys(p, 'Enter', 'Enter');
   await p.waitForFunction(() => document.body.innerText.includes('pick up'));
 }
+
+test('the bench accepts shifted B, C and V but leaves browser shortcuts alone', async (t) => {
+  const previewBench = await preview({
+    ...bench,
+    configFile: false,
+    base: '/bench/',
+    preview: { host: '127.0.0.1', port: 0 },
+  });
+  t.after(() => previewBench.close());
+  const p = await fresh(t);
+  await p.goto(previewBench.resolvedUrls!.local[0]);
+  await p.waitForSelector('main, [data-testid="option"]');
+  let state = parseBench('');
+  for (const key of ['B', 'C', 'V']) {
+    state = stepShortcut(state, key)!;
+    await p.keyboard.press('Shift+Key' + key);
+    await p.waitForURL((url) => url.search === formatBench(state));
+  }
+  assert.equal(
+    await p.evaluate(() =>
+      ['Tab', 'M', 'ArrowRight', 'Enter', 'Escape', 'B'].every((key) =>
+        document.body.dispatchEvent(
+          new KeyboardEvent('keydown', {
+            key,
+            shiftKey: true,
+            ctrlKey: key === 'B',
+            bubbles: true,
+            cancelable: true,
+          }),
+        ),
+      ),
+    ),
+    true,
+  );
+});
 
 test('one writer, handoff after a move, rotation and page restoration', async (t) => {
   const a = await fresh(t);
@@ -387,6 +424,36 @@ for (const color of ['White', 'Black']) {
   );
 }
 
+for (const bot of [false, true]) {
+  test(
+    'holding Enter on Home does not ' +
+      (bot ? 'choose an opponent' : 'roll the dice'),
+    async (t) => {
+      const p = await fresh(t);
+      await home(p);
+      if (bot) await keys(p, 'ArrowDown');
+      const prompt = bot ? 'Choose your opponent' : 'OK: roll three dice';
+      await p.keyboard.down('Enter');
+      await see(p, prompt);
+      // A repeat now targets the document because Home has unmounted.
+      await p.keyboard.down('Enter');
+      await p.keyboard.up('Enter');
+      await p.evaluate(
+        () =>
+          new Promise<void>((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+          ),
+      );
+      assert.equal(
+        await p.getByText(prompt, { exact: true }).isVisible(),
+        true,
+      );
+      await keys(p, 'Enter');
+      await p.getByText(prompt, { exact: true }).waitFor({ state: 'hidden' });
+    },
+  );
+}
+
 // Hold a real reply at the worker boundary. No production timing overrides.
 for (const replace of [false, true]) {
   test(
@@ -437,11 +504,24 @@ for (const replace of [false, true]) {
       }
       const current = await read(p);
       await p.evaluate(() => {
+        // Only the client removes a populated response from the in-memory
+        // mailbox, after checking the reply. Ignore the initial empty clear.
+        const remove = Map.prototype.delete;
+        Map.prototype.delete = function (key) {
+          const consumed =
+            key === 'dicechess-tv.bot.response.v1' && this.has(key);
+          const deleted = remove.call(this, key);
+          if (consumed) {
+            Map.prototype.delete = remove;
+            document.body.dataset.reply = 'consumed';
+          }
+          return deleted;
+        };
         window.dispatchEvent(new Event('blur'));
         window.dispatchEvent(new Event('deliver'));
         window.dispatchEvent(new Event('focus'));
       });
-      await p.waitForTimeout(750);
+      await p.waitForFunction(() => document.body.dataset.reply === 'consumed');
       assert.equal(await read(p), current);
       if (replace) {
         assert.notEqual(current, pending);

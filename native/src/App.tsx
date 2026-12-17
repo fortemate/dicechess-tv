@@ -92,8 +92,7 @@ const keptAside = (store: MmkvSnapshotStore<Ledger>): boolean => {
   }
 };
 
-export type AppProps = {
-  presentation?: GameScreenProps['presentation'];
+export type AppProps = Pick<GameScreenProps, 'presentation'> & {
   // Injected by tests so a roll is known; the app builds its own from the best
   // random source the device offers.
   options?: ScreenOptions;

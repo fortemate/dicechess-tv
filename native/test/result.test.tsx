@@ -311,35 +311,50 @@ test('a king taken in hotseat names both colours', () => {
   assert.match(text(root), /OK: back to the menu/);
 });
 
-// The Hot Seat host's last word is heard, not shown (#202): soundApp.test.tsx.
-test('a hotseat result stays on the board, with the host’s last word beside her (#213)', () => {
-  reset();
-  const { root } = launch({ options: withIds() });
-  // A new hotseat game, and its first roll.
-  send('enter', 'enter');
-  resign();
-  // Her result waits for her greeting to be said: she never talks over
-  // herself (#202).
-  act(() => {
-    mock.timers.tick(10_000);
-  });
+for (const rematch of [false, true]) {
+  test(
+    'the hotseat host announces the result ' +
+      (rematch ? 'with web rematch choices' : 'on the TV board'),
+    () => {
+      reset();
+      const { root } = launch({
+        options: withIds(),
+        presentation: rematch
+          ? { Home: () => null, hotseatRematch: true }
+          : undefined,
+      });
+      // A new hotseat game, and its first roll.
+      send('enter', 'enter');
+      resign();
+      // Her result waits for her greeting to be said: she never talks over
+      // herself (#202).
+      act(() => {
+        mock.timers.tick(10_000);
+      });
 
-  const shown = text(root);
-  assert.match(shown, /FRIEND GAME · TURN 1/);
-  assert.deepEqual(outcomeOf(root), {
-    headline: 'Black wins',
-    reason: 'White resigned',
-  });
-  assert.match(shown, /OK: back to the menu/);
-  assert.doesNotMatch(shown, /What next\?/);
-  // No bot speaks in hotseat: the one bubble is the host's, with the result.
-  const lastWord = bubble(root);
-  assert.ok(
-    HOST_CATALOGUE.some(
-      (line) =>
-        line.text === lastWord &&
-        /^prowla_host_(black_wins|win)_/.test(line.id),
-    ),
-    `the host cheers the result: ${lastWord}`,
+      const shown = text(root);
+      assert.match(shown, /FRIEND GAME · TURN 1/);
+      assert.deepEqual(outcomeOf(root), {
+        headline: 'Black wins',
+        reason: 'White resigned',
+      });
+      if (rematch) {
+        assert.match(shown, /Rematch/);
+        assert.match(shown, /Main menu/);
+      } else {
+        assert.match(shown, /OK: back to the menu/);
+        assert.doesNotMatch(shown, /What next\?/);
+      }
+      // No bot speaks in hotseat: the one bubble is the host's, with the result.
+      const lastWord = bubble(root);
+      assert.ok(
+        HOST_CATALOGUE.some(
+          (line) =>
+            line.text === lastWord &&
+            /^prowla_host_(black_wins|win)_/.test(line.id),
+        ),
+        `the host cheers the result: ${lastWord}`,
+      );
+    },
   );
-});
+}
