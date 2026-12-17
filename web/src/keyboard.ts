@@ -50,7 +50,25 @@ export function installKeyboard(options: KeyboardOptions = {}): () => void {
     )
       return;
     if (event.key === 'Escape' && document.fullscreenElement) return;
-    if (isControl(event.target)) return;
+    if (isControl(event.target)) {
+      const target = event.target;
+      if (
+        !(target instanceof HTMLButtonElement) ||
+        !target.closest('.session footer')
+      )
+        return;
+      // Enter and Space activate the focused button, not the board. A held
+      // Enter must not activate it again after its action changes the screen.
+      if (REMOTE[event.key] === 'select') {
+        if (event.repeat) event.preventDefault();
+        return;
+      }
+      // Tab and modified keys keep native focus navigation. A game shortcut
+      // hands focus back to the board so the next Enter confirms its cursor.
+      if (event.shiftKey || (!REMOTE[event.key] && !BACK.has(event.key)))
+        return;
+      target.blur();
+    }
     // Only the bench can claim shifted letters. Keep Shift+Tab, Shift+M
     // and other modified keys out of both the remote and the exit handler.
     if (event.shiftKey) {

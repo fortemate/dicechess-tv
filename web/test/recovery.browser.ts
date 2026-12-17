@@ -710,3 +710,36 @@ test('tap through rules and tutorial, then start a bot by tapping its card', asy
   );
   assert.equal(decodeGame((await read(p))!).human, 'b');
 });
+
+test('toolbar double clicks do not trap keyboard navigation', async (t) => {
+  const p = await fresh(t);
+  await home(p);
+  await p.getByText('Settings', { exact: true }).click();
+  await p.getByRole('button', { name: 'Increase setting' }).dblclick();
+  await keys(p, 'Escape');
+  assert.ok(await p.getByText('Play together', { exact: true }).isVisible());
+});
+
+test('toolbar focus keeps game shortcuts and native button activation separate', async (t) => {
+  const p = await fresh(t);
+  await home(p);
+  await keys(p, 'Enter');
+  const back = p.locator('footer').getByRole('button', { name: 'Back' });
+  await back.focus();
+  await keys(p, 'Escape');
+  assert.ok(await p.getByText('Resign', { exact: true }).isVisible());
+  await back.focus();
+  await keys(p, 'ArrowDown', 'Enter');
+  await see(p, 'Yes');
+  await back.focus();
+  await keys(p, 'Space');
+  await see(p, 'Resign');
+  await back.focus();
+  await p.keyboard.down('Enter');
+  await see(p, 'OK: roll three dice');
+  await p.keyboard.down('Enter');
+  await p.keyboard.up('Enter');
+  assert.ok(
+    await p.getByText('OK: roll three dice', { exact: true }).isVisible(),
+  );
+});

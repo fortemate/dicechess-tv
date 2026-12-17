@@ -50,10 +50,10 @@ export function guardClicks() {
       e.preventDefault();
     } else {
       previous = e;
-      // Return the arrow keys to the board after using the toolbar.
-      if (e.target instanceof HTMLButtonElement && e.target.closest('footer'))
-        e.target.blur();
     }
+    // Even a suppressed second click can focus a button on pointerdown.
+    if (e.target instanceof HTMLButtonElement && e.target.closest('footer'))
+      e.target.blur();
     cancel();
   };
   const events = {
