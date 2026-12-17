@@ -11,21 +11,12 @@ export const AudioContentType = {
 } as const;
 export const AudioUsageType = { USAGE_GAME: 6 } as const;
 
-// The cues joined into one file (#374), which the build copies to
-// /pkg/assets/sfx/ on a device.
-const SOUNDS = import.meta.glob<string>('../../../native/sprite/*.mp3', {
-  eager: true,
-  query: '?url',
-  import: 'default',
-});
+// Only the bench entry imports the effects. Vite would emit the files
+// even if a player never constructed an AudioPlayer.
+let effects: Record<string, string> = {};
 
-const DEVICE_ROOT = '/pkg/assets/sfx/';
-
-export function urlOf(devicePath: string): string {
-  if (!devicePath.startsWith(DEVICE_ROOT)) return devicePath;
-  const url =
-    SOUNDS[`../../../native/sprite/${devicePath.slice(DEVICE_ROOT.length)}`];
-  return url ?? devicePath;
+export function registerEffects(urls: Record<string, string>): void {
+  effects = urls;
 }
 
 export class AudioPlayer {
@@ -58,7 +49,7 @@ export class AudioPlayer {
 
   set src(path: string) {
     this.path = path;
-    this.element.src = urlOf(path);
+    this.element.src = effects[path] ?? path;
   }
 
   get currentTime(): number {

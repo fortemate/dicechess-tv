@@ -60,9 +60,12 @@ export function pressBack(): void {
   backHandler.exitApp();
 }
 
-// What the bench shows when Back would have closed the app.
-export function onAppExit(callback: () => void): void {
+// The browser host decides what to show when Back would close the TV app.
+export function onAppExit(callback: () => void): () => void {
   onExit = callback;
+  return () => {
+    if (onExit === callback) onExit = () => undefined;
+  };
 }
 
 // The app-state manager. A hidden tab is the app in the background; the

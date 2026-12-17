@@ -83,9 +83,8 @@ jobs:
       # shared core outside this directory. Removing `watchFolders` fails here.
       - run: npm run bundle --prefix native
 
-  # The browser test bench in web/ (web/README.md). It draws native/src/ on
-  # react-native-web, so a change there that the bench can no longer build fails
-  # here rather than in front of a tester. Its lint and format are the core job's.
+  # Both browser targets draw native/src/ on react-native-web.
+  # Keep the existing job name for required checks. Neither build deploys here.
   web-bench:
     runs-on: ${{ fromJSON(github.actor == 'dependabot[bot]' && '["ubuntu-24.04"]' || vars.RUNS_ON || '["ubuntu-24.04"]') }}
     timeout-minutes: 10
@@ -107,6 +106,7 @@ jobs:
       - run: npm test --prefix web
       # Typechecks, then bundles.
       - run: npm run build --prefix web
+      - run: npm run build:player --prefix web
 
   # SonarQube Cloud, analyzed here rather than by Automatic Analysis so that it
   # receives coverage from both packages. Informational, as in the engine: a

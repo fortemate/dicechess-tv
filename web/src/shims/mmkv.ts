@@ -3,7 +3,11 @@
 // read before the first render. A browser that refuses storage (a private
 // window, blocked site data) gets a store that forgets on reload instead of a
 // game that does not start.
-const PREFIX = 'dicechess-tv-web:';
+// The player and bench may share an origin. Bench resets must never erase a match.
+const PREFIX =
+  import.meta.env.DICECHESS_TARGET === 'player'
+    ? 'dicechess-player:'
+    : 'dicechess-tv-web:';
 
 const memory = new Map<string, string>();
 

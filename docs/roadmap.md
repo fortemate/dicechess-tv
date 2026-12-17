@@ -4,7 +4,7 @@ Agreed with the owner on September 21, 2026. This is planned work, not a complet
 
 **Status on October 14, 2026:** Dice Chess 1.0.1, build 30, is [published on GitHub](https://github.com/fortemate/dicechess-tv/releases/tag/v1.0.1%2B30). Amazon published it on the [Amazon Appstore](https://www.amazon.com/dp/B0HL6K9N47/) on October 20, 2026. Its [validation record](release-validation-1.0.1-build30.md) covers the candidate's automated, VVD and physical Stick checks, final-main packaging and verified public downloads. The hackathon submission is still to come. A Fire TV Stick 4K Select has been in use for testing since October 6, 2026, so physical-device testing no longer waits for hardware. The WebView full-game prototype this plan started from has been removed: the game is the React Native for Vega application in `native/`, described in the [README](../README.md).
 
-Minimum success is **M1 + M2 + M3**: a reliable, polished, understandable offline TV game and a reviewable contest submission. Multiple themes and advanced bots are stretch goals. M7, more TV platforms, is the first priority after the hackathon. The existing full-game prototype is the starting point; see [verified behavior](full-game.md).
+Minimum success is **M1 + M2 + M3**: a reliable, polished, understandable offline TV game and a reviewable contest submission. Multiple themes and advanced bots are stretch goals. The post-hackathon sequence below supersedes the original plan to start with more TV platforms. The existing full-game prototype is the starting point; see [verified behavior](full-game.md).
 
 [GitHub milestones](https://github.com/fortemate/dicechess-tv/milestones) track these delivery gates. Dates are internal targets in Europe/Riga, not promises. Do not close a milestone solely because its date has arrived.
 
@@ -44,20 +44,17 @@ Target: unscheduled.
 
 Optional; no committed deadline. Consider Hunter, advanced castling/promotion/tactics lessons or additional restrained animations only when M1–M5 are complete and verification time remains before feature freeze. Hunter requires local inference, acceptable device resource use and cleared model/distribution rights; availability is not assumed. No purchases, coins, stake doubling, accounts, online play or cloud bots in the hackathon scope. Done is feature-specific and must be defined before starting; do not delay submission for this milestone.
 
+## After the hackathon – Web Edition first
+
+[Web Edition #579](https://github.com/fortemate/dicechess-tv/issues/579) is a standalone browser game. Its initial [keyboard build](../web/README.md#web-edition) uses Vite and React Native Web with the production board, shared game logic and a Web Worker for the opponent. The diagnostic bench keeps its comparison controls and separate saves.
+
+Before the pilot, a player must be able to finish a game on a phone, tablet or computer. Require touch, mouse and keyboard paths, portrait and landscape layouts, and recovery after interruption. Check mobile Safari and Chrome on real devices. Dedicated mobile apps are a later decision.
+
 ## M7 – Multi-platform TV
 
-Target: the first priority after the hackathon (the owner's decision of October 12, 2026); not yet dated.
+Further TV ports [#223](https://github.com/fortemate/dicechess-tv/issues/223) follow the browser pilot. Keep the existing Vega SDK build independent. Evaluate Expo TV and react-native-tvos for Fire OS, Android TV, Google TV and Apple TV. Assess Tizen and webOS separately for remote navigation, packaging and browser compatibility. Each port needs a store-ready build and tests on real hardware.
 
-Not part of the hackathon scope, and it never takes time from M1–M5. Ship Dice Chess TV beyond Vega from one codebase:
-
-- **Fire OS first.** Most Fire TV devices run it, and it shares the Amazon Appstore.
-- **Android TV and Google TV next, then Apple TV.** They come from a shared workspace with Expo TV, the approach Amazon describes for Vega apps.
-- **Samsung (Tizen) and LG (webOS) later**, through the web build.
-- **Not Roku**, which runs no JavaScript.
-
-The plan and the measured starting point are in [#223](https://github.com/fortemate/dicechess-tv/issues/223). Done is defined per platform before work on it starts: a store-ready build that passes the same checks as the Vega one, tested on a real device.
-
-## Delivery order and cutoff
+## Original hackathon delivery order and cutoff
 
 Implement the result ledger first, then prioritize onboarding and the single polished visual/audio experience over optional bots. Collect M3 evidence throughout development. M4 and M5 must never consume time required for M1–M3.
 

@@ -25,11 +25,12 @@ Dice Chess for Amazon Fire TV: two players sharing one screen and remote, or a g
 - **Tutorial video:** <https://youtu.be/KK8BBICjaBQ>, 4:52, recorded on the Vega Virtual Device.
 - **GitHub releases:** the [releases page](https://github.com/fortemate/dicechess-tv/releases) has the latest release, its notes and its armv7, aarch64 and x86_64 packages.
 - **Amazon Appstore:** [Dice Chess](https://www.amazon.com/dp/B0HL6K9N47/), free, has been live since October 20, 2026, and was updated to version 1.0.4, build 58, on October 22, 2026. Version 1.0.5, build 59, is on GitHub.
+- **Web Edition** is in development. [Run the keyboard build locally](web/README.md#web-edition). The [pilot](https://github.com/fortemate/dicechess-tv/issues/579) will also need touch input and responsive layouts for phones and tablets.
 - **Browser test bench:** [`web/`](web/README.md) draws the same screens in a browser for testers without an emulator. It is not device evidence.
 
 ## Try it
 
-It needs the Vega SDK 0.24, [mise](https://mise.jdx.dev/) and either a Vega Virtual Device or a Fire TV Stick in developer mode; [native/README.md](native/README.md#building-and-running) explains the setup, and [docs/playtest.md](docs/playtest.md) installs a published release without building it.
+The TV build needs the Vega SDK 0.24, [mise](https://mise.jdx.dev/) and either a Vega Virtual Device or a Fire TV Stick in developer mode; [native/README.md](native/README.md#building-and-running) explains the setup, and [docs/playtest.md](docs/playtest.md) installs a published release without building it.
 
 ```bash
 npm ci && npm ci --prefix native
@@ -69,7 +70,7 @@ src/core/ — one shared, pure TypeScript core, no DOM and no React
 
 The core is pure by enforcement: `tsconfig.core.json` typechecks it with `lib: ES2022` and `types: []`, so a DOM or Node global there fails `npm run check`. The canonical engine determines legal actions and board transitions; the board only renders state, and the remote's keys reach the screen reducer through `useRemoteInput`. The native app runs bot searches in a separate Hermes worklet runtime ([validation record](docs/opponent-runtime-validation-480.md)), and a bot's strength comes from its algorithm or a bounded amount of work, never from wall-clock time.
 
-More on the site: [Architecture](https://dicechess-tv.fortemate.com/technology/architecture/), [Building on Vega](https://dicechess-tv.fortemate.com/technology/vega/), [Performance](https://dicechess-tv.fortemate.com/technology/performance/) and [How we test and review](https://dicechess-tv.fortemate.com/quality/). This repository owns TV-specific packaging, input and application integration; public components of [dicechess-engine](https://github.com/fortemate/dicechess-engine) and [dicechess-play](https://github.com/fortemate/dicechess-play) are reused after checking their licenses, and shared fixes return to them. After the hackathon, the first priority is more TV platforms, starting with Fire OS ([roadmap](docs/roadmap.md), M7).
+More on the site: [Architecture](https://dicechess-tv.fortemate.com/technology/architecture/), [Building on Vega](https://dicechess-tv.fortemate.com/technology/vega/), [Performance](https://dicechess-tv.fortemate.com/technology/performance/) and [How we test and review](https://dicechess-tv.fortemate.com/quality/). This repository owns TV-specific packaging, input and application integration; public components of [dicechess-engine](https://github.com/fortemate/dicechess-engine) and [dicechess-play](https://github.com/fortemate/dicechess-play) are reused after checking their licenses, and shared fixes return to them. The [roadmap](docs/roadmap.md) puts Web Edition before further TV ports.
 
 ## Hackathon
 
