@@ -17,12 +17,12 @@ import {
 } from '../../src/core/game.ts';
 import { hasExactKeys } from '../../src/core/keys.ts';
 import client from '../package.json' with { type: 'json' };
-import engine from '../../node_modules/@fortemate/dicechess-engine/package.json' with { type: 'json' };
 
 const versions = {
   format: 'fortemate-web-replay-v1',
   client_version: client.version,
-  engine_version: engine.version,
+  // Recheck the replay contract on upgrades. The test compares this pin to the lockfile.
+  engine_version: '0.14.9',
 };
 export const JOURNAL = 'replay.v1';
 type Turn = {
@@ -285,13 +285,9 @@ export function verifyReplay(raw: string): Replay {
   requireValid(raw.length <= 2_000_000);
   const input: Replay = JSON.parse(raw);
   const { seats, game, final } = input;
-  const algorithm = seats.algorithm;
-  const mode =
-    seats.kind === 'hotseat'
-      ? 'hotseat'
-      : algorithm === 'random-king-capture'
-        ? 'random'
-        : algorithm;
+  const bot =
+    seats.algorithm === 'random-king-capture' ? 'random' : seats.algorithm;
+  const mode = seats.kind === 'hotseat' ? 'hotseat' : bot;
   requireValid(
     mode === 'hotseat' ||
       mode === 'random' ||

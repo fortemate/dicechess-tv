@@ -1,3 +1,4 @@
+import lock from '../../package-lock.json' with { type: 'json' };
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -211,4 +212,36 @@ test('Analytics receives true passes but never a fake pass after an abandoned ro
     assert.deepEqual(forced.forced_passes, [1]);
     assert.equal(forced.game.turns.length, 1);
   }
+});
+
+test('Family captures the king with two dice left and records the last move once', () => {
+  const store = new PlayerStorage();
+  let game = commit(
+    store,
+    newGame('hotseat', 'win', undefined, null, null, 'opening-pawn'),
+  );
+  for (const [dice, moves] of [
+    [
+      [1, 5, 5],
+      ['e2e4', 'd1h5', 'h5f7'],
+    ],
+    [
+      [1, 4, 4],
+      ['a7a6', 'a8a7', 'a7a8'],
+    ],
+    [[5, 5, 5], ['f7e8']],
+  ] as const) {
+    if (game.phase === 'handoff') game = nextTurn(game);
+    game = commit(store, rollGame(game, [...dice]));
+    for (const move of moves) game = commit(store, moveGame(game, move));
+  }
+  const file = review(store);
+  assert.equal(
+    file.engine_version,
+    lock.packages['node_modules/@fortemate/dicechess-engine'].version,
+  );
+  assert.equal(file.game.termination, 'king_captured');
+  assert.equal(file.game.result, 1);
+  assert.deepEqual(file.game.turns[2].moves, ['f7e8']);
+  assert.equal(viewGame(game).remaining, 'QQ');
 });

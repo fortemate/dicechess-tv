@@ -34,7 +34,12 @@ function inspect(store: PlayerStorage) {
   }
 }
 
-function RecordFile({ file }: { file: Replay }) {
+function resultText(score: number | null) {
+  if (score === 0) return 'Draw';
+  return score === 1 ? 'White wins' : 'Black wins';
+}
+
+function RecordFile({ file }: Readonly<{ file: Replay }>) {
   const [notice, setNotice] = React.useState('');
   const text = JSON.stringify(file, null, 2);
   const { game, seats, final } = file;
@@ -86,12 +91,7 @@ function RecordFile({ file }: { file: Replay }) {
       </ol>
       {final.reason && (
         <p>
-          {final.reason} ·{' '}
-          {game.result === 0
-            ? 'Draw'
-            : game.result === 1
-              ? 'White wins'
-              : 'Black wins'}
+          {final.reason.replaceAll('-', ' ')} · {resultText(game.result)}
         </p>
       )}
       <details>
@@ -102,7 +102,7 @@ function RecordFile({ file }: { file: Replay }) {
       {navigator.canShare?.(data) && (
         <button onClick={share}>Share file</button>
       )}
-      {notice && <p role="status">{notice}</p>}
+      {notice && <output>{notice}</output>}
     </>
   );
 }
@@ -114,11 +114,11 @@ export function Records({
   const dialog = React.useRef<HTMLDialogElement>(null);
   const [record, setRecord] = React.useState<ReturnType<typeof inspect>>();
   const [confirm, setConfirm] = React.useState(false);
-  function open() {
+  const open = React.useCallback(() => {
     setRecord(inspect(store));
     setConfirm(false);
     dialog.current?.showModal();
-  }
+  }, [store]);
   function remove() {
     store.write(JOURNAL);
     setRecord({
