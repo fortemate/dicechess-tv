@@ -1305,3 +1305,169 @@ test('lessons never record turns and incomplete history cannot be downloaded', a
   );
   assert.equal(await p.getByText('Save JSON').count(), 0);
 });
+
+const pilotKey = 'dicechess-player:playtest.v1';
+test('declining playtest leaves normal games and records available without measurement', async (t) => {
+  const p = await fresh(t, true);
+  await home(p);
+  await p.getByRole('button', { name: 'Playtest' }).tap();
+  await p.getByRole('button', { name: 'Close' }).tap();
+  await p.getByText('Play together', { exact: true }).tap();
+  await keys(p, 'Enter', 'Enter', 'Enter');
+  await afterMoves(p, 1);
+  assert.equal(await read(p, pilotKey), null);
+  assert.ok(await read(p, 'dicechess-player:' + JOURNAL));
+});
+
+test('touch playtest is opt-in, local, resumable and exports only on request', async (t) => {
+  const p = await fresh(t, true);
+  const requests: string[] = [];
+  p.on('request', (req) => {
+    if (
+      req.method() !== 'GET' ||
+      (!req.url().startsWith(url) && /^https?:/.test(req.url())) ||
+      (req.resourceType() === 'fetch' && !req.url().endsWith('.mp3')) ||
+      ['ping', 'xhr', 'websocket'].includes(req.resourceType())
+    )
+      requests.push(req.url());
+  });
+  let downloads = 0;
+  p.on('download', () => downloads++);
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.goto(url + '?source=private-query');
+  const tap = (name: string) =>
+    p.getByRole('button', { name, exact: true }).tap();
+  await tap('Playtest');
+  await p.getByLabel('How did you find us?').selectOption('invitation');
+  await tap('Start collecting');
+  await tap('Close');
+  await tap('Play together');
+  await keys(p, 'Enter', 'Enter', 'Enter');
+  await afterMoves(p, 1);
+  await p.setViewportSize({ width: 844, height: 390 });
+  await p.evaluate(() => {
+    window.dispatchEvent(new Event('blur'));
+    window.dispatchEvent(new Event('focus'));
+  });
+  await reload(p);
+  await see(p, 'Resume');
+  await p.context().setOffline(true);
+  await tap('Playtest');
+  await see(p, 'Start collecting');
+  await tap('Start collecting');
+  await p.getByLabel('Help from another person').selectOption('assisted');
+  await tap('Close');
+  await p.getByText('Resume', { exact: true }).tap();
+  await resign(p);
+  await p.getByText('Rematch', { exact: true }).tap();
+  await see(p, 'Menu');
+  await p.setViewportSize({ width: 390, height: 844 });
+  await resign(p);
+  await p.getByText('Main menu', { exact: true }).tap();
+  await tap('Playtest · On');
+  await tap('Stop collecting');
+  await p.getByText('Inspect summary', { exact: true }).tap();
+  const raw = await p.locator('.pilot pre').innerText();
+  const file = JSON.parse(raw);
+  assert.equal(file.sessions[0].source, 'invitation');
+  assert.equal(file.sessions[1].assistance, 'assisted');
+  assert.equal(file.started, 1);
+  assert.equal(file.completed, 1);
+  assert.doesNotMatch(
+    raw,
+    /private-query|moves|dice|local|position|userAgent/i,
+  );
+  assert.deepEqual(
+    file.sessions.flatMap((s: { events: { type: string }[] }) =>
+      s.events.map((e) => e.type),
+    ),
+    [
+      'opened',
+      'game_started',
+      'first_move',
+      'opened',
+      'resumed',
+      'game_finished',
+      'rematch_started',
+      'game_finished',
+    ],
+  );
+  assert.equal(downloads, 0);
+  const [download] = await Promise.all([
+    p.waitForEvent('download'),
+    tap('Save summary JSON'),
+  ]);
+  assert.equal(readFileSync(await download.path(), 'utf8'), raw);
+  assert.equal(downloads, 1);
+  const journal = await read(p, 'dicechess-player:' + JOURNAL);
+  await tap('Delete summaries');
+  await tap('Cancel');
+  await tap('Delete summaries');
+  await tap('Yes, delete summaries');
+  assert.equal(await read(p, pilotKey), null);
+  assert.equal(await read(p, 'dicechess-player:' + JOURNAL), journal);
+  assert.deepEqual(requests, []);
+});
+
+test('restoring the page does not duplicate pilot events or renew consent', async (t) => {
+  const p = await fresh(t);
+  await home(p);
+  const click = (name: string) =>
+    p.getByRole('button', { name, exact: true }).click();
+  await click('Playtest');
+  await click('Start collecting');
+  await click('Close');
+  await click('Play together');
+  await keys(p, 'Enter', 'Enter', 'Enter');
+  await afterMoves(p, 1);
+  const prior = await read(p, pilotKey);
+  assert.ok(prior?.includes('first_move'));
+  await p.evaluate(() => {
+    for (const type of ['pagehide', 'pageshow'])
+      window.dispatchEvent(new PageTransitionEvent(type, { persisted: true }));
+  });
+  await see(p, 'Resume');
+  await click('Playtest');
+  await see(p, 'Start collecting');
+  assert.equal(await read(p, pilotKey), prior);
+});
+
+test('the game and journal persist before an optional playtest write hits quota', async (t) => {
+  const p = await fresh(t);
+  await home(p);
+  const click = (name: string) =>
+    p.getByRole('button', { name, exact: true }).click();
+  await click('Playtest');
+  await click('Start collecting');
+  await click('Close');
+  await click('Play together');
+  await see(p, 'Menu');
+  await p.evaluate(
+    ({ game, record }) => {
+      const set = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, value) {
+        if (key === 'dicechess-player:quota-probe') {
+          document.body.dataset.savedFirst = String(
+            JSON.parse(this.getItem(game)!).roll.length === 3 &&
+              JSON.parse(this.getItem(record)!).turns.length === 1,
+          );
+          throw new DOMException('Full', 'QuotaExceededError');
+        }
+        set.call(this, key, value);
+      };
+    },
+    { game: saved, record: 'dicechess-player:' + JOURNAL },
+  );
+  await keys(p, 'Enter');
+  await p.waitForFunction(() => document.body.dataset.savedFirst !== undefined);
+  assert.equal(
+    await p.locator('body').getAttribute('data-saved-first'),
+    'true',
+  );
+  await keys(p, 'Enter', 'Enter');
+  await afterMoves(p, 1);
+  assert.equal(
+    await p.getByText('Temporary play.', { exact: false }).count(),
+    0,
+  );
+});

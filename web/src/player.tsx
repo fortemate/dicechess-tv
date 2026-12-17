@@ -1,6 +1,8 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import { App } from '../../native/src/App';
+import { Playtest, type Change } from './playtest';
+import { Pilot } from './PlaytestDialog';
+import { App, type AppProps } from '../../native/src/App';
 import { installKeyboard } from './keyboard';
 import { createBotWorker } from './shims/botWorker';
 import { onAppExit } from './shims/kepler';
@@ -22,11 +24,28 @@ import { guardClicks } from './pointer';
 import { Records } from './Records';
 import { Home } from './Home';
 
-const presentation = { Home, Input, hotseatRematch: true };
+function playerHost(pilot: Playtest): NonNullable<AppProps['presentation']> {
+  return {
+    Home,
+    Input,
+    hotseatRematch: true,
+    onTransition(before, after) {
+      let change: Change = 'play';
+      if (before.overlay.kind === 'result') change = 'rematch';
+      else if (before.overlay.kind === 'home' && after.overlay.kind === 'none')
+        change = 'resume';
+      else if (after.automaticMove) change = 'automatic';
+      if (before.game !== after.game || change === 'resume')
+        pilot.transition(before.game, after.game, change);
+    },
+  };
+}
 
 const MUTE = 'masterMute.v1';
 
 function Game({ store }: { store: PlayerStorage }) {
+  const [pilot] = React.useState(() => new Playtest(store));
+  const presentation = React.useMemo(() => playerHost(pilot), [pilot]);
   const [muted, setMuted] = React.useState(
     () => store.getString(MUTE) === 'on',
   );
@@ -72,14 +91,16 @@ function Game({ store }: { store: PlayerStorage }) {
   };
   return (
     <Master.Provider value={{ muted, toggle }}>
-      <Records store={store}>
-        <App
-          createWorker={createBotWorker}
-          presentation={presentation}
-          sounds={audio.sounds}
-          music={audio.music}
-        />
-      </Records>
+      <Pilot.Provider value={pilot}>
+        <Records store={store}>
+          <App
+            createWorker={createBotWorker}
+            presentation={presentation}
+            sounds={audio.sounds}
+            music={audio.music}
+          />
+        </Records>
+      </Pilot.Provider>
     </Master.Provider>
   );
 }

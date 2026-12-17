@@ -1,3 +1,4 @@
+import { PlaytestButton } from './PlaytestDialog';
 import { RecordButton } from './Records';
 import { Mute } from './Mute';
 import React from 'react';
@@ -59,7 +60,9 @@ export function Home({ state, dispatch }: HomeProps) {
         dispatch({ kind: 'playAs', choice: cyclePlayAs(state.playAs) });
     } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
-      const buttons = Array.from(menu.current!.querySelectorAll('button'));
+      const buttons = Array.from(
+        menu.current!.querySelectorAll<HTMLButtonElement>(':scope > button'),
+      );
       const i = buttons.indexOf(document.activeElement as HTMLButtonElement);
       buttons[
         i < 0
@@ -109,6 +112,7 @@ export function Home({ state, dispatch }: HomeProps) {
           ))}
           <Mute />
           <RecordButton />
+          <PlaytestButton />
         </div>
       </div>
       <div className="setup">
