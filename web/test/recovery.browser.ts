@@ -177,9 +177,14 @@ test('one writer, handoff after a move, rotation and page restoration', async (t
   await b.close();
   await a.bringToFront();
   await waitForWriterRelease(a);
-  await reload(a);
+  // Retry in the restored document before testing a fresh navigation.
+  // This separates failure to reacquire the writer from failure to reload.
+  await a.getByText('Try again').click();
   await see(a, 'Resume');
   assert.equal(await read(a), committed);
+  await reload(a);
+  assert.equal(await read(a), committed);
+  await see(a, 'Resume');
   assert.equal(await read(a, 'dicechess-tv-web:' + GAME), 'bench');
 });
 
