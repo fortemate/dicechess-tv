@@ -114,6 +114,27 @@ a pending bot job, a finished match, orientation, temporary play and reset
 confirmation. Focus and page transitions are simulated. Test actual app
 switching, process eviction and device rotation on hardware before the pilot.
 
+### Coverage and SonarQube Cloud
+
+After installing the root and web dependencies above, run
+`npm run coverage:web` from the repository root. CI also installs
+`npm ci --prefix native` and runs `npm run coverage` for all three packages.
+
+The scanner analyzes both the player and bench under `web/src/`. Generated
+bundles live outside this tree. All of `web/test/` is test code, including
+the Playwright suite. Only the Node tests (`*.test.ts`) contribute hits.
+Building a bundle does not exercise its UI. Browser runs above are separate
+checks and contribute no hits, even when run locally.
+
+The Node coverage script writes `coverage/web.lcov` with repository-relative
+paths. It includes unexecuted TS and TSX files with zero hits and skips type
+declarations. The raw line percentage can differ from Sonar's new-code metric.
+If validation fails, compare the report's `SF:` entries with `web/src/` and
+check for missing files, duplicate records or a missing `web/` prefix.
+If the report passes but PR coverage is missing, inspect the sonar job for
+a skipped scan, LCOV import warnings or a change with no executable lines.
+The scan needs the repository token available to trusted CI runs only.
+
 ## TV test bench
 
 A way to hand the game to a tester without an emulator. The bench draws the

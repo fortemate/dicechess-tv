@@ -109,7 +109,7 @@ jobs:
       - run: npm run build:player --prefix web
 
   # SonarQube Cloud, analyzed here rather than by Automatic Analysis so that it
-  # receives coverage from both packages. Informational, as in the engine: a
+  # receives core, native and web coverage. Informational, as in the engine: a
   # failed scan or quality gate does not fail the run. Runs without the token —
   # Dependabot's, and pull requests from forks — skip the scan.
   sonar:
@@ -135,6 +135,7 @@ jobs:
           restore-keys: npm-${{ runner.os }}-${{ github.job }}-
       - run: npm ci
       - run: npm ci --prefix native
+      - run: npm ci --prefix web
       - run: npm run coverage
       - name: SonarQube Scan
         if: env.HAS_SONAR == 'true'

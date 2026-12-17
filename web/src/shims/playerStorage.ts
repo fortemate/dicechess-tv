@@ -1,13 +1,14 @@
 // One snapshot of the player namespace per lock tenure. A failed write
 // switches the whole session to memory, including deletes and later reads.
 const PREFIX = 'dicechess-player:';
+const isWorkerKey = (key: string) => key.startsWith('dicechess-tv.bot.');
 export const GAME = 'dicechess-tv.game.v2';
 export const LEDGER = 'dicechess-tv.ledger.v1';
 
 export class PlayerStorage {
-  private values = new Map<string, string>();
+  private readonly values = new Map<string, string>();
   private disk?: Storage;
-  private listeners = new Set<() => void>();
+  private readonly listeners = new Set<() => void>();
 
   constructor(disk?: Storage) {
     if (!disk) return;
@@ -16,7 +17,7 @@ export class PlayerStorage {
         const name = disk.key(i);
         if (!name?.startsWith(PREFIX)) continue;
         const key = name.slice(PREFIX.length);
-        if (key.startsWith('dicechess-tv.bot.')) continue;
+        if (isWorkerKey(key)) continue;
         const value = disk.getItem(name);
         if (value !== null) this.values.set(key, value);
       }
@@ -43,7 +44,7 @@ export class PlayerStorage {
     if (value === undefined) this.values.delete(key);
     else this.values.set(key, value);
     // Worker messages are private to the current page and never restored.
-    if (!this.disk || key.startsWith('dicechess-tv.bot.')) return;
+    if (!this.disk || isWorkerKey(key)) return;
     try {
       const name = PREFIX + key;
       if ((this.disk.getItem(name) ?? undefined) !== previous)
@@ -60,7 +61,7 @@ export class PlayerStorage {
   memoryCopy() {
     const copy = new PlayerStorage();
     for (const [key, value] of this.values) {
-      if (!key.startsWith('dicechess-tv.bot.')) copy.values.set(key, value);
+      if (!isWorkerKey(key)) copy.values.set(key, value);
     }
     return copy;
   }

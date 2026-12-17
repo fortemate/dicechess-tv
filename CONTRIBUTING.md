@@ -74,7 +74,7 @@ CI runs these on every pull request. Run them before pushing:
 | native | `npm run bundle --prefix native` | Metro bundles the app and the core without the Vega SDK; the notices match it  |
 | web    | `npm test --prefix web`          | The browser test bench's own tests                                             |
 | web    | `npm run build --prefix web`     | The test bench typechecks and builds                                           |
-| root   | `npm run coverage`               | Both packages' tests with coverage, which CI sends to SonarQube Cloud          |
+| root   | `npm run coverage`               | Core, native and web coverage for SonarQube Cloud                              |
 | native | `npm run build --prefix native`  | The installable package. It needs the Vega SDK, so CI does not run it          |
 | site   | `npm run build --prefix site`    | The project site, after `npm ci --prefix site`; see below                      |
 
