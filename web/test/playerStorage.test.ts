@@ -78,3 +78,13 @@ test('bench reset leaves every player key intact on the same origin', async (t) 
     assert.equal(Reflect.has(store, 'dicechess-tv-web:' + key), false);
   }
 });
+
+test('restoring a snapshot ignores persisted worker keys and preserves ordinary saves', () => {
+  const storage = disk();
+  const job = 'dicechess-tv.bot.request.v1';
+  storage.setItem('dicechess-player:' + job, 'stale');
+  storage.setItem('dicechess-player:' + GAME, 'saved');
+  const session = new PlayerStorage(storage);
+  assert.equal(session.getString(job), undefined);
+  assert.equal(session.memoryCopy().getString(GAME), 'saved');
+});
