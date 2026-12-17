@@ -57,7 +57,7 @@ function Panel({ pilot }: { readonly pilot: Playtest }) {
         <>
           {!pilot.enabled && (
             <label>
-              How did you find us?
+              <span>How did you find us?</span>
               <select
                 value={source}
                 onChange={(e) => setSource(e.target.value as typeof source)}
@@ -69,7 +69,7 @@ function Panel({ pilot }: { readonly pilot: Playtest }) {
             </label>
           )}
           <label>
-            Help from another person
+            <span>Help from another person</span>
             <select
               value={help}
               onChange={(e) => {

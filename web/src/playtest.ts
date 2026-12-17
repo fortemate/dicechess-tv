@@ -216,12 +216,7 @@ function apply(
 ) {
   const active = log.active;
   if (before.id !== game.id) return begin(log, session, before, game, change);
-  if (
-    !active ||
-    active.local !== game.id ||
-    active.revision !== before.revision
-  )
-    return;
+  if (active?.local !== game.id || active.revision !== before.revision) return;
   if (
     change === 'resume' &&
     game.revision === active.revision &&

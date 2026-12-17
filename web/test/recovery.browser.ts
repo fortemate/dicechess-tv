@@ -1431,3 +1431,43 @@ test('restoring the page does not duplicate pilot events or renew consent', asyn
   await see(p, 'Start collecting');
   assert.equal(await read(p, pilotKey), prior);
 });
+
+test('the game and journal persist before an optional playtest write hits quota', async (t) => {
+  const p = await fresh(t);
+  await home(p);
+  const click = (name: string) =>
+    p.getByRole('button', { name, exact: true }).click();
+  await click('Playtest');
+  await click('Start collecting');
+  await click('Close');
+  await click('Play together');
+  await see(p, 'Menu');
+  await p.evaluate(
+    ({ game, record }) => {
+      const set = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, value) {
+        if (key === 'dicechess-player:quota-probe') {
+          document.body.dataset.savedFirst = String(
+            JSON.parse(this.getItem(game)!).roll.length === 3 &&
+              JSON.parse(this.getItem(record)!).turns.length === 1,
+          );
+          throw new DOMException('Full', 'QuotaExceededError');
+        }
+        set.call(this, key, value);
+      };
+    },
+    { game: saved, record: 'dicechess-player:' + JOURNAL },
+  );
+  await keys(p, 'Enter');
+  await p.waitForFunction(() => document.body.dataset.savedFirst !== undefined);
+  assert.equal(
+    await p.locator('body').getAttribute('data-saved-first'),
+    'true',
+  );
+  await keys(p, 'Enter', 'Enter');
+  await afterMoves(p, 1);
+  assert.equal(
+    await p.getByText('Temporary play.', { exact: false }).count(),
+    0,
+  );
+});

@@ -138,3 +138,17 @@ test('optional summary quota failure leaves the save writer on disk', () => {
   session.write(GAME, 'saved');
   assert.equal(new PlayerStorage(storage).getString(GAME), 'saved');
 });
+
+test('decline an optional write that would consume space needed by the next game save', () => {
+  const storage = disk();
+  const session = new PlayerStorage(storage);
+  const set = storage.setItem;
+  storage.setItem = (key, value) => {
+    if (value.length > 100) throw new Error('near quota');
+    return set(key, value);
+  };
+  assert.equal(session.writeOptional('optional', 'small'), false);
+  session.write(GAME, 'new game');
+  assert.equal(storage.length, 1);
+  assert.equal(new PlayerStorage(storage).getString(GAME), 'new game');
+});

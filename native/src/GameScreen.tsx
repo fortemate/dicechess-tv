@@ -1198,16 +1198,6 @@ export const GameScreen = ({
     };
   }, [guarded, options]);
 
-  // Only committed screen transitions reach an optional presentation host.
-  // A restored screen or a repeated effect is not a transition.
-  const presented = React.useRef(screenState);
-  React.useEffect(() => {
-    const before = presented.current;
-    presented.current = screenState;
-    if (before.game !== game || before.overlay.kind !== overlay.kind)
-      presentation?.onTransition?.(before, screenState);
-  }, [screenState, game, overlay.kind, presentation]);
-
   // Seeded with the game the screen opened on, so mounting never re-saves what
   // was just restored.
   const committed = React.useRef(game);
@@ -1218,6 +1208,17 @@ export const GameScreen = ({
     onCommit?.(game);
     sounds?.play(cues(before, game));
   }, [game, onCommit, sounds]);
+
+  // Run after onCommit so the game and journal have priority over optional
+  // storage in the presentation host.
+  // A restored screen or a repeated effect is not a transition.
+  const presented = React.useRef(screenState);
+  React.useEffect(() => {
+    const before = presented.current;
+    presented.current = screenState;
+    if (before.game !== game || before.overlay.kind !== overlay.kind)
+      presentation?.onTransition?.(before, screenState);
+  }, [screenState, game, overlay.kind, presentation]);
 
   // Seeded like the game, so opening the screen is not reported as a change.
   const heard = React.useRef(sound);
