@@ -1,3 +1,11 @@
+import {
+  newGame,
+  rollGame,
+  moveGame,
+  resignGame,
+  decodeGame,
+} from '../../src/core/game.ts';
+import { JOURNAL, reviewGame } from '../src/replay.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GAME, PlayerStorage } from '../src/shims/playerStorage.ts';
@@ -87,4 +95,30 @@ test('restoring a snapshot ignores persisted worker keys and preserves ordinary 
   const session = new PlayerStorage(storage);
   assert.equal(session.getString(job), undefined);
   assert.equal(session.memoryCopy().getString(GAME), 'saved');
+});
+
+test('a failed journal write cannot certify a newer on-disk snapshot, even at game end', () => {
+  for (const finish of [false, true]) {
+    const storage = disk();
+    const store = new PlayerStorage(storage);
+    const start = newGame('hotseat', 'interrupted');
+    store.commit(JSON.stringify(start));
+    const rolled = rollGame(start, [1, 1, 1]);
+    store.commit(JSON.stringify(rolled));
+    const write = storage.setItem;
+    storage.setItem = (key, value) => {
+      if (key.endsWith(JOURNAL)) throw new Error('Storage full');
+      return write(key, value);
+    };
+    const game = finish ? resignGame(rolled) : moveGame(rolled, 'e2e4');
+    store.commit(JSON.stringify(game));
+    assert.equal(store.temporary(), true);
+    assert.equal(
+      reviewGame(game, store.getString(JOURNAL)!).final.revision,
+      game.revision,
+    );
+    const restored = new PlayerStorage(storage);
+    assert.deepEqual(decodeGame(restored.getString(GAME)!), game);
+    assert.throws(() => reviewGame(game, restored.getString(JOURNAL)!));
+  }
 });

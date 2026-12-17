@@ -1,3 +1,5 @@
+import { JOURNAL, reviewGame, verifyReplay } from '../src/replay.ts';
+import { readFileSync } from 'node:fs';
 import {
   newGame,
   rollGame,
@@ -241,6 +243,14 @@ test('reload during bot search resumes the same game and completes one turn', as
   assert.equal(resumed.rollPolicy, before.rollPolicy);
   assert.equal(resumed.human, 'b');
   assert.equal(resumed.turn, 2);
+  const record = reviewGame(
+    resumed,
+    (await read(p, 'dicechess-player:' + JOURNAL))!,
+  );
+  assert.equal(record.seats.algorithm, 'random-king-capture');
+  assert.equal(record.game.turns.length, 1);
+  assert.deepEqual(record.game.turns[0].dice, before.roll);
+  assert.ok(record.game.turns[0].moves.length);
   assert.equal(
     await p.evaluate(() =>
       Object.keys(localStorage).some((k) => k.includes('.bot.')),
@@ -639,7 +649,7 @@ test('tap a promotion after rotating, then capture the king and rematch', async 
   await hit(p, 'a8').tap();
   await hit(p, 'e8').tap();
   await see(p, 'Rematch');
-  await p.getByText('Rematch').tap();
+  await p.getByText('Rematch', { exact: true }).tap();
   await hit(p, 'dice').tap();
   const next = decodeGame((await read(p))!);
   assert.notEqual(next.id, game.id);
@@ -1190,3 +1200,108 @@ for (const pending of [true, false]) {
     },
   );
 }
+
+test('review, save and delete a game record across rotation, interruption and reload', async (t) => {
+  const p = await fresh(t, true);
+  const button = (name: string) => p.getByRole('button', { name, exact: true });
+  await p.addInitScript(() => {
+    let shared = false;
+    Object.defineProperties(navigator, {
+      canShare: { value: () => true },
+      share: {
+        value: async (data: ShareData) => {
+          if (!shared) {
+            shared = true;
+            throw new DOMException('Canceled', 'AbortError');
+          }
+          document.body.dataset.shared = await data.files![0].text();
+        },
+      },
+    });
+  });
+  await p.setViewportSize({ width: 390, height: 844 });
+  await home(p);
+  await button('Play together').tap();
+  await keys(p, 'Enter', 'Enter', 'Enter');
+  await afterMoves(p, 1);
+  const committed = await read(p);
+  await p.setViewportSize({ width: 844, height: 390 });
+  await p.evaluate(() => {
+    window.dispatchEvent(new Event('blur'));
+    window.dispatchEvent(new Event('focus'));
+  });
+  await reload(p);
+  await see(p, 'Resume');
+  await button('Game record').tap();
+  await see(p, 'Save JSON');
+  await p.locator('summary').tap();
+  const raw = await p.locator('dialog pre').innerText();
+  const file = verifyReplay(raw);
+  assert.equal(file.status, 'in_progress');
+  assert.deepEqual(file.game.turns[0].moves, decodeGame(committed!).moves);
+  await button('Share file').tap();
+  await see(p, 'Sharing canceled.');
+  await p.setViewportSize({ width: 390, height: 844 });
+  await button('Share file').tap();
+  await see(p, 'Shared.');
+  assert.equal(await p.evaluate(() => document.body.dataset.shared), raw);
+  const [download] = await Promise.all([
+    p.waitForEvent('download'),
+    button('Save JSON').tap(),
+  ]);
+  assert.equal(readFileSync(await download.path(), 'utf8'), raw);
+  await button('Delete record').tap();
+  await button('Cancel').tap();
+  await button('Close').tap();
+  await p.getByText('Resume', { exact: true }).tap();
+  await button('Menu').tap();
+  await keys(p, 'ArrowDown', 'Enter', 'ArrowDown', 'Enter');
+  await see(p, 'Rematch');
+  await button('Game record').tap();
+  await p.locator('summary').tap();
+  const done = verifyReplay(await p.locator('dialog pre').innerText());
+  assert.equal(done.status, 'complete');
+  assert.equal(done.game.termination, 'resign');
+  assert.equal(done.game.id, file.game.id);
+  await button('Close').tap();
+  await p.getByText('Rematch', { exact: true }).tap();
+  await button('Menu').tap();
+  await button('Game record').tap();
+  await p.locator('summary').tap();
+  const rematch = verifyReplay(await p.locator('dialog pre').innerText());
+  assert.notEqual(rematch.game.id, file.game.id);
+  assert.deepEqual(rematch.game.turns, []);
+  await button('Delete record').tap();
+  await button('Yes, delete').tap();
+  assert.ok(await read(p));
+  assert.equal(await read(p, 'dicechess-player:' + JOURNAL), null);
+  await button('Close').tap();
+  await button('Game record').tap();
+  await see(
+    p,
+    'No record for this game. Recording begins with your next game.',
+  );
+  await keys(p, 'Escape');
+  await p.locator('dialog').waitFor({ state: 'hidden' });
+});
+
+test('lessons never record turns and incomplete history cannot be downloaded', async (t) => {
+  const p = await fresh(t);
+  await home(p);
+  await p.getByText('Learn', { exact: true }).click();
+  await p.locator('.lesson').waitFor();
+  await keys(p, 'Enter');
+  const key = 'dicechess-player:' + JOURNAL;
+  assert.equal(await read(p, key), null);
+  await reload(p);
+  await see(p, 'Play together');
+  await roll(p);
+  await p.evaluate((k) => localStorage.setItem(k, 'bad'), key);
+  await reload(p);
+  await p.getByRole('button', { name: 'Game record' }).click();
+  await see(
+    p,
+    'Incomplete or damaged record. Export is unavailable. You can still play.',
+  );
+  assert.equal(await p.getByText('Save JSON').count(), 0);
+});

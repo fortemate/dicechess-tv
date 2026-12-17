@@ -1,3 +1,5 @@
+import { JOURNAL, recordGame } from '../replay.ts';
+import type { Game } from '../../../src/core/game.ts';
 // One snapshot of the player namespace per lock tenure. A failed write
 // switches the whole session to memory, including deletes and later reads.
 const PREFIX = 'dicechess-player:';
@@ -57,6 +59,27 @@ export class PlayerStorage {
     }
   }
 
+  // The resume snapshot takes priority. A torn pair cannot pass the
+  // revision and engine checks on review. Never invent missing history.
+  commit(raw: string) {
+    const before = this.getString(GAME);
+    this.write(GAME, raw);
+    if (before === raw) return;
+    try {
+      const previous: Game | undefined = before
+        ? JSON.parse(before)
+        : undefined;
+      const updated = recordGame(
+        previous,
+        JSON.parse(raw),
+        this.getString(JOURNAL),
+      );
+      if (updated !== undefined) this.write(JOURNAL, updated);
+    } catch {
+      // Preserve a damaged journal for explicit deletion. Play stays available.
+    }
+  }
+
   // A restored temporary page also gets a fresh worker mailbox.
   memoryCopy() {
     const copy = new PlayerStorage();
@@ -85,10 +108,12 @@ export class MMKV {
     return this.storage.getString(key);
   }
   set(key: string, value: string) {
-    this.storage.write(key, value);
+    if (key === GAME) this.storage.commit(value);
+    else this.storage.write(key, value);
   }
   delete(key: string) {
     this.storage.write(key);
+    if (key === GAME) this.storage.write(JOURNAL);
   }
 }
 

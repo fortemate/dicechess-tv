@@ -114,6 +114,46 @@ a pending bot job, a finished match, orientation, temporary play and reset
 confirmation. Focus and page transitions are simulated. Test actual app
 switching, process eviction and device rotation on hardware before the pilot.
 
+### Game records and offline verification
+
+Open **Game record** from Home, the game menu or the result screen. Check
+the turns or open **Inspect JSON** before choosing **Save JSON**. On devices
+that support sharing JSON files, **Share file** opens the system share sheet.
+Canceling leaves the record available. Ask both players before sharing.
+
+One local record follows the current game. Save a copy before starting a
+new game or rematch. **Delete record** removes the journal and stops recording
+that game without deleting the resume snapshot or score. Tutorials and the TV
+bench do not write player records. Temporary play keeps records in memory.
+Missing history, incompatible versions and interrupted writes prevent export
+without preventing play. A game still in progress can be saved as such.
+
+From the repository root with the matching root and web dependencies installed:
+
+```sh
+node web/test/verify-replay.ts game.json
+node web/test/verify-replay.ts game.json --analytics > completed-game.json
+```
+
+The first command checks the versioned file against the installed engine,
+including the exact dice order, legal UCI paths, forced passes, side changes,
+final DFEN, revision and outcome. Bot moves are replayed without running a
+new search. Verification checks consistency and cannot authenticate the author.
+The second command requires a finished game and prints the
+[Analytics GameIngest payload](https://github.com/fortemate/dicechess-analytics/blob/cace114db63a2f2e9bbcfcd900ff9baee34c79c8/docs/src/content/docs/ingestion.md)
+for a future trusted writer. Neither command makes network requests.
+
+The file uses a random game UUID. The local save key and player identities
+stay out of the export. Both rules use `mode: classic` (no doubling). Family
+uses the `opening-pawn` preset and roll policy, including each side's first
+pawn in the ordered dice. The envelope retains the seat configuration and
+engine algorithm separately from Analytics player profiles. A playable roll
+abandoned before any move is preserved as `unplayed_roll` outside the payload.
+An actual forced pass stays in the turn list with empty moves. Automatic draws
+by move or turn limit retain their exact reason in `final` and map to
+`unknown` in Analytics. No endpoint, credentials or background upload are
+part of the player.
+
 ### Coverage and SonarQube Cloud
 
 Run these commands from the repository root with the pinned Node version.

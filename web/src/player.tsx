@@ -19,6 +19,7 @@ import { Master } from './Mute';
 import { createPlayerAudio } from './shims/playerAudio';
 import { Input } from './Input';
 import { guardClicks } from './pointer';
+import { Records } from './Records';
 import { Home } from './Home';
 
 const presentation = { Home, Input, hotseatRematch: true };
@@ -71,12 +72,14 @@ function Game({ store }: { store: PlayerStorage }) {
   };
   return (
     <Master.Provider value={{ muted, toggle }}>
-      <App
-        createWorker={createBotWorker}
-        presentation={presentation}
-        sounds={audio.sounds}
-        music={audio.music}
-      />
+      <Records store={store}>
+        <App
+          createWorker={createBotWorker}
+          presentation={presentation}
+          sounds={audio.sounds}
+          music={audio.music}
+        />
+      </Records>
     </Master.Provider>
   );
 }

@@ -1,0 +1,64 @@
+.record {
+  color: #fff9e6;
+  background: #112b40;
+  border: 1px solid #eeb55e;
+  border-radius: 18px;
+  padding: clamp(12px, 4vw, 24px);
+  width: min(460px, 85vw);
+  max-height: 80dvh;
+  overflow: auto;
+  line-height: 1.45;
+}
+.record::backdrop {
+  background: #061421ce;
+}
+.record header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.record h2 {
+  margin: 0;
+  color: #ffdc8a;
+  font:
+    bold 1.6rem Georgia,
+    serif;
+}
+.record button,
+.lobby .record-button {
+  padding: 8px 12px;
+  font-size: 15px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.record button {
+  margin: 4px 6px 4px 0;
+}
+.record .erase {
+  background: transparent;
+  color: #ffc9bd;
+  border: 1px solid #bc8884;
+}
+.record summary {
+  cursor: pointer;
+  padding: 12px 0;
+  color: #ffdc8a;
+}
+.record pre,
+.turn-log {
+  max-height: 30dvh;
+  overflow: auto;
+  background: #081c2c;
+  border-radius: 10px;
+  padding: 12px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.turn-log {
+  list-style-position: inside;
+  font-variant-numeric: tabular-nums;
+}
+.turn-log:empty {
+  display: none;
+}
