@@ -8,7 +8,6 @@ import react from '@vitejs/plugin-react';
 const here = dirname(fileURLToPath(import.meta.url));
 const shim = (file: string) => resolve(here, 'src/shims', file);
 const board = resolve(here, '../native/src/Board.tsx');
-const app = resolve(here, '../native/src/App.tsx');
 
 const benchSquare = (): Plugin => ({
   name: 'bench-square',
@@ -16,22 +15,6 @@ const benchSquare = (): Plugin => ({
   resolveId(source, importer) {
     if (source === './Square' && importer && resolve(importer) === board)
       return resolve(here, 'src/Square.tsx');
-    return null;
-  },
-});
-
-// Keep caption timing from sound.ts, but give App silent factories until
-// the browser audio and distribution checks in #600.
-const playerAudio = (): Plugin => ({
-  name: 'player-audio',
-  enforce: 'pre',
-  resolveId(source, importer) {
-    if (
-      (source === './music' || source === './sound') &&
-      importer &&
-      resolve(importer) === app
-    )
-      return shim('playerAudio.ts');
     return null;
   },
 });
@@ -49,7 +32,7 @@ export function browserConfig(target: 'player' | 'bench') {
     define: {
       global: 'globalThis',
     },
-    plugins: [player ? playerAudio() : benchSquare(), react()],
+    plugins: [!player && benchSquare(), react()],
     resolve: {
       alias: [
         {

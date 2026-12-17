@@ -895,3 +895,190 @@ test('the responsive caption uses U.S. spelling for Thinkle’s introduction', a
   await p.getByText('Play together').click();
   await see(p, 'Hmm... the dice favor no one, young or old.');
 });
+
+test('audio needs a gesture, uses one soundtrack and remembers master mute', async (t) => {
+  const p = await fresh(t, true);
+  await p.setViewportSize({ width: 320, height: 568 });
+  const requests: string[] = [];
+  p.on('request', (req) => {
+    if (req.url().endsWith('.mp3')) requests.push(req.url());
+  });
+  await p.addInitScript(() => {
+    const songs = new Set<HTMLMediaElement>();
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      songs.add(this);
+      document.body.dataset.songs = String(songs.size);
+      this.addEventListener(
+        'playing',
+        () => (document.body.dataset.music = 'playing'),
+      );
+      this.addEventListener(
+        'pause',
+        () => (document.body.dataset.music = 'paused'),
+      );
+      return play.call(this);
+    };
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      document.body.dataset.clip = String(this.buffer?.duration);
+      return start.apply(this, args);
+    };
+  });
+  await home(p);
+  assert.deepEqual(requests, []);
+  await p.getByText('Play together').tap();
+  await p.waitForFunction(() => Number(document.body.dataset.clip) > 0);
+  await p.waitForFunction(() => document.body.dataset.music === 'playing');
+  const mute = p.locator('.mute');
+  await visibleBox(p, '.mute');
+  await visibleBox(p, '.primary');
+  await p.locator('.primary').tap();
+  await p.waitForFunction(() => document.body.innerText.includes('pick up'));
+  const position = await read(p);
+  await p.evaluate(() => {
+    for (let i = 0; i < 3; i++) {
+      window.dispatchEvent(new Event('blur'));
+      window.dispatchEvent(new Event('focus'));
+    }
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      value: 'hidden',
+    });
+    document.dispatchEvent(new Event('visibilitychange'));
+    window.dispatchEvent(new Event('focus'));
+  });
+  await p.waitForFunction(() => document.body.dataset.music === 'paused');
+  await p.evaluate(() => {
+    Reflect.deleteProperty(document, 'visibilityState');
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await p.waitForFunction(() => document.body.dataset.music === 'playing');
+  assert.equal(await p.locator('body').getAttribute('data-songs'), '1');
+  assert.equal(await read(p), position);
+  await mute.tap();
+  await p.waitForFunction(() => document.body.dataset.music === 'paused');
+  assert.equal(await mute.getAttribute('aria-pressed'), 'true');
+  await p.reload();
+  await see(p, 'Resume');
+  requests.length = 0;
+  await p.getByText('Resume', { exact: true }).tap();
+  await see(p, 'Unmute');
+  assert.deepEqual(requests, []);
+  assert.equal(await read(p), position);
+  await mute.tap();
+  await p.waitForFunction(() => document.body.dataset.music === 'playing');
+});
+
+test('blocked music and missing clips leave captions and controls available', async (t) => {
+  const p = await fresh(t, true);
+  const errors: string[] = [];
+  p.on('pageerror', (err) => errors.push(err.message));
+  await p.emulateMedia({ reducedMotion: 'reduce' });
+  await p.addInitScript(() => {
+    HTMLMediaElement.prototype.play = () =>
+      Promise.reject(new DOMException('Denied', 'NotAllowedError'));
+  });
+  await p.route('**/*.mp3', (route) => route.fulfill({ status: 404 }));
+  await home(p);
+  await p.getByText('Learn', { exact: true }).tap();
+  await see(p, 'THINKLE');
+  await p.locator('.primary').tap();
+  await hit(p, 'a2').tap();
+  await selected(p, 'a2');
+  assert.equal(await p.locator('[data-testid=tumble]').count(), 0);
+  await p.locator('.mute').dblclick();
+  assert.equal(await p.locator('.mute').getAttribute('aria-pressed'), 'true');
+  assert.deepEqual(errors, []);
+});
+
+test('a late decode after hide cannot speak over the restored session', async (t) => {
+  const p = await fresh(t, true);
+  await p.addInitScript(() => {
+    const decode = AudioContext.prototype.decodeAudioData;
+    AudioContext.prototype.decodeAudioData = async function (data) {
+      const result = await decode.call(this, data);
+      document.body.dataset.waiting = 'true';
+      await new Promise<void>((resolve) =>
+        window.addEventListener('finish-decode', () => resolve(), {
+          once: true,
+        }),
+      );
+      document.body.dataset.delivered = 'true';
+      return result;
+    };
+    AudioBufferSourceNode.prototype.start = function () {
+      document.body.dataset.stale = 'true';
+    };
+    const close = AudioContext.prototype.close;
+    AudioContext.prototype.close = function () {
+      document.body.dataset.closed = 'true';
+      return close.call(this);
+    };
+  });
+  await home(p);
+  await p.getByText('Play together').tap();
+  await p.waitForFunction(() => document.body.dataset.waiting === 'true');
+  await p.evaluate(() => {
+    window.dispatchEvent(new Event('blur'));
+    window.dispatchEvent(new Event('focus'));
+    window.dispatchEvent(new Event('finish-decode'));
+  });
+  await p.waitForFunction(() => document.body.dataset.delivered === 'true');
+  assert.equal(await p.locator('body').getAttribute('data-stale'), null);
+  await p.evaluate(() => {
+    window.dispatchEvent(
+      new PageTransitionEvent('pagehide', { persisted: true }),
+    );
+    window.dispatchEvent(
+      new PageTransitionEvent('pageshow', { persisted: true }),
+    );
+  });
+  await see(p, 'Play together');
+  assert.equal(await p.locator('body').getAttribute('data-closed'), 'true');
+});
+
+test('focus while hidden cannot advance the bot turn', async (t) => {
+  const p = await fresh(t);
+  await home(p);
+  await p.evaluate(() => {
+    const Original = window.Worker;
+    window.Worker = class extends Original {
+      constructor(...args: ConstructorParameters<typeof Worker>) {
+        super(...args);
+        this.addEventListener(
+          'message',
+          () => {
+            Object.defineProperty(document, 'visibilityState', {
+              configurable: true,
+              value: 'hidden',
+            });
+            document.dispatchEvent(new Event('visibilitychange'));
+            window.dispatchEvent(new Event('focus'));
+            document.body.dataset.hiddenReply = 'yes';
+          },
+          { once: true },
+        );
+      }
+    };
+  });
+  await p.getByText('Black', { exact: true }).click();
+  await p.getByText('Play a bot', { exact: true }).click();
+  await keys(p, 'Enter');
+  await p.waitForFunction(() => document.body.dataset.hiddenReply === 'yes');
+  const held = await read(p);
+  // Let the client collect the real worker response and the reveal timer
+  // expire in wall time. The game's active clock must not advance.
+  await p.waitForTimeout(3300);
+  assert.equal(await read(p), held);
+  await p.evaluate(() => {
+    Reflect.deleteProperty(document, 'visibilityState');
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await p.waitForFunction(
+    (k) => JSON.parse(localStorage.getItem(k)!).turn === 2,
+    saved,
+    { timeout: 15000 },
+  );
+  assert.equal(decodeGame((await read(p))!).id, decodeGame(held!).id);
+});

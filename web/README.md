@@ -22,9 +22,9 @@ The standalone output is `web/player/dist/`. Serve its contents under a
 directory with a trailing slash. The site workflow publishes only the bench.
 
 [The build tests](test/targets.test.ts) check relative HTML references, the
-worker and portrait files referenced by the player bundle, the silent audio
-adapter and the absence of audio files. Use the browser check below to verify
-loading and rendering.
+worker and portrait files referenced by the player bundle and the SHA-256
+digests of its audio assets. See [Web audio](AUDIO.md) for permissions,
+playback behavior and the Safari and Chrome device script.
 
 ### Touch and mouse
 
@@ -66,7 +66,9 @@ to go back.
    Choose **Play a bot** and Rolly. Look for a
    caption in his speech bubble while he plays the first turn.
 3. Check that the JavaScript, CSS, portrait PNGs and bot worker load from
-   `/web/assets/` without errors. Expect no audio requests or playback.
+   `/web/assets/` without errors. No audio should load before your first
+   gesture. Afterward, use **Mute** to silence all three channels or
+   adjust Sounds, Voices and Music individually in Settings.
 4. Resize the window and reload. Check that you can resume the same game
    and that B, C and V do not switch views. Back from home should offer a
    return button. After returning, one arrow press should move the selection
@@ -78,8 +80,7 @@ to go back.
 The portrait, caption, network and bot checks passed locally in headless
 Chrome and Playwright WebKit. Physical phone and tablet checks are pending.
 
-[Audio and interruption handling](https://github.com/fortemate/dicechess-tv/issues/600)
-include a rights check before adding any audio files. The [portrait notice](../native/portraits/NOTICE.txt)
+The [portrait notice](../native/portraits/NOTICE.txt)
 applies to the images included in this build.
 
 ### Saved games and recovery

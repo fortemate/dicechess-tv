@@ -1,3 +1,4 @@
+import { Mute } from './Mute';
 import React from 'react';
 import type { HomeProps } from '../../native/src/GameScreen';
 import { homeItems, isResumable, type HomeId } from '../../native/src/screen';
@@ -100,6 +101,7 @@ export function Home({ state, dispatch }: HomeProps) {
               )}
             </button>
           ))}
+          <Mute />
         </div>
       </div>
       <div className="setup">

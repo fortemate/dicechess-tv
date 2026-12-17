@@ -1,3 +1,4 @@
+import { Mute } from './Mute';
 import React from 'react';
 import { BoardFrame, Match } from './Table';
 import { Targets, type InputHost } from '../../native/src/directInput';
@@ -56,6 +57,12 @@ export const Input: InputHost = ({
           <Match match={match} />
         ) : (
           <div ref={sheet} key={page} className={'sheet ' + page}>
+            {page === 'about' && (
+              <p>
+                Web Edition uses synthesized piece sounds. The JDSherbert credit
+                below applies to the TV game only.
+              </p>
+            )}
             {children}
           </div>
         )}
@@ -85,6 +92,7 @@ export const Input: InputHost = ({
               </button>
             )}
             {menu && <button onClick={menu}>Menu</button>}
+            <Mute />
           </div>
           <span>↑ ↓ ← → Move · Enter Select · Esc Back · M Menu</span>
         </footer>

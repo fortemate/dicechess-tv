@@ -99,6 +99,10 @@ function persistentStore() {
   }
 }
 
+// pageshow can arrive before our own previous Web Lock has actually been
+// released. Wait only for this document's retired writer, never another tab.
+let retiring = Promise.resolve();
+
 export function openPlayer(
   show: (store: PlayerStorage | null) => void,
   temporary?: PlayerStorage,
@@ -111,6 +115,7 @@ export function openPlayer(
     show(store);
   };
   async function acquire() {
+    if (closed) return;
     if (temporary) {
       start(temporary);
       return;
@@ -134,13 +139,14 @@ export function openPlayer(
     );
   }
   // An insecure context can lack Web Locks. A sandbox can reject access.
-  void acquire().catch(() => {
+  const tenure = retiring.then(acquire).catch(() => {
     if (!release) start(new PlayerStorage());
   });
   return () => {
     closed = true;
     active?.detach();
     active = undefined;
+    retiring = tenure;
     release?.();
   };
 }
