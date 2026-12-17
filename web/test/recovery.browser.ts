@@ -121,6 +121,9 @@ test('one writer, handoff after a move, rotation and page restoration', async (t
   await a.setViewportSize({ width: 390, height: 844 });
   await a.setViewportSize({ width: 844, height: 390 });
   await b.bringToFront();
+  // Exercise stray game keys without activating the autofocused retry.
+  // An outstanding retry could acquire the lock just as A releases it.
+  await b.getByText('Try again').blur();
   await keys(b, 'ArrowLeft', 'Enter', 'Enter');
   await see(b, 'Try again');
   assert.equal(await read(b), committed);
@@ -133,7 +136,11 @@ test('one writer, handoff after a move, rotation and page restoration', async (t
   await see(b, 'Resume');
   await keys(b, 'Enter');
   assert.equal(await read(b), committed);
-  await b.getByText('White to play', { exact: false }).first().waitFor();
+  const expected =
+    decodeGame(committed!).phase === 'handoff'
+      ? "White's turn is over"
+      : 'White to play';
+  await b.getByText(expected, { exact: false }).first().waitFor();
   await a.evaluate(() =>
     window.dispatchEvent(
       new PageTransitionEvent('pageshow', { persisted: true }),
