@@ -68,6 +68,7 @@ export function browserConfig(target: 'player' | 'bench') {
       dedupe: ['react', 'react-dom'],
     },
     build: {
+      license: player && { fileName: 'licenses.txt' },
       // The engine is one module of about 1 MB, and the bench loads nothing else
       // worth splitting from it.
       chunkSizeWarningLimit: 1500,

@@ -1,4 +1,6 @@
 import { JOURNAL, reviewGame, verifyReplay } from '../src/replay.ts';
+import { current } from './receipt.ts';
+import { resolve } from 'node:path';
 import { readFileSync } from 'node:fs';
 import {
   newGame,
@@ -10,13 +12,19 @@ import {
 } from '../../src/core/game.ts';
 import { test, before, after, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { chromium, webkit, type Browser, type Page } from 'playwright';
+import { chromium, firefox, webkit, type Browser, type Page } from 'playwright';
 import { preview, type PreviewServer } from 'vite';
 import bench from '../vite.config.ts';
 import { formatBench, parseBench, stepShortcut } from '../src/marks.ts';
 import player from '../vite.player.config.ts';
 import { GAME, LEDGER } from '../src/shims/playerStorage.ts';
 import { collect, output, reload, saveCoverage } from './measure/browser.ts';
+
+const staged = process.env.WEB_CANDIDATE ? current() : undefined;
+function assets(target: 'player' | 'bench') {
+  if (!staged) return output(target);
+  return { outDir: resolve(staged, target === 'player' ? 'web' : 'bench') };
+}
 
 let server: PreviewServer;
 let browser: Browser;
@@ -26,16 +34,21 @@ const ledger = 'dicechess-player:' + LEDGER;
 before(async () => {
   server = await preview({
     ...player,
-    build: output('player'),
+    build: assets('player'),
     configFile: false,
+    appType: 'mpa',
     base: '/web/',
     preview: { host: '127.0.0.1', port: 0 },
   });
   url = server.resolvedUrls!.local[0];
-  browser =
-    process.env.BROWSER === 'webkit'
-      ? await webkit.launch()
-      : await chromium.launch({ channel: process.env.CHROME_CHANNEL });
+  const target = process.env.BROWSER ?? 'chromium';
+  if (target === 'firefox') browser = await firefox.launch();
+  else if (target === 'webkit') browser = await webkit.launch();
+  else {
+    assert.equal(target, 'chromium');
+    browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL });
+  }
+  console.log(target, browser.version());
 });
 after(async () => {
   await browser?.close();
@@ -75,7 +88,7 @@ async function roll(p: Page) {
 test('the bench accepts shifted B, C and V but leaves browser shortcuts alone', async (t) => {
   const previewBench = await preview({
     ...bench,
-    build: output('bench'),
+    build: assets('bench'),
     configFile: false,
     base: '/bench/',
     preview: { host: '127.0.0.1', port: 0 },
@@ -1470,4 +1483,88 @@ test('the game and journal persist before an optional playtest write hits quota'
     await p.getByText('Temporary play.', { exact: false }).count(),
     0,
   );
+});
+
+test('candidate serves local assets and launches the bot cold and after a warm reload', async (t) => {
+  const p = await fresh(t);
+  const errors: string[] = [];
+  const workers: string[] = [];
+  p.on('pageerror', (err) => errors.push(err.message));
+  p.on('websocket', (socket) => errors.push(socket.url()));
+  p.on('request', (req) => {
+    const uri = req.url();
+    if (uri.startsWith('blob:') || uri.startsWith('data:')) return;
+    const path = uri.slice(url.length);
+    if (
+      !uri.startsWith(url) ||
+      req.method() !== 'GET' ||
+      req.postData() !== null ||
+      !/^(?:assets\/[\w.-]+|privacy\.html|licenses\.txt)?$/.test(path)
+    )
+      errors.push(uri);
+  });
+  p.on('response', (response) => {
+    if (response.status() >= 400) errors.push(response.url());
+  });
+  p.on('worker', (worker) => workers.push(worker.url()));
+  await home(p);
+  await p.setViewportSize({ width: 1280, height: 720 });
+  await p.getByRole('link', { name: 'Privacy and credits' }).press('Enter');
+  await see(p, 'Web Edition privacy');
+  await p.getByText('Back to Dice Chess').click();
+  await see(p, 'Play a bot');
+  await p.getByRole('button', { name: 'Black', exact: true }).click();
+  for (let i = 0; i < 2; i++) {
+    if (i) {
+      await p.setViewportSize({ width: 1366, height: 768 });
+      await reload(p);
+      await see(p, 'Play a bot');
+    }
+    await p.getByText('Play a bot', { exact: true }).click();
+    await keys(p, 'Enter');
+    await p.waitForFunction(
+      () => document.body.innerText.includes('Black to play'),
+      undefined,
+      { timeout: 15000 },
+    );
+    assert.equal(decodeGame((await read(p))!).turn, 2);
+    await resign(p);
+    await p.getByText('Main menu', { exact: true }).click();
+    await see(p, 'Play a bot');
+  }
+  assert.equal(workers.length, 2);
+  assert.equal(workers[0], workers[1]);
+  assert.ok(workers[0].startsWith(url + 'assets/botTaskWorker-'));
+  assert.deepEqual(errors, []);
+});
+
+test('candidate Classic pass survives reload and a switch to Family', async (t) => {
+  const p = await fresh(t);
+  await home(p);
+  await keys(p, 'ArrowRight', 'Enter');
+  // Supply a deterministic blocked rook roll in the browser fixture only.
+  await p.evaluate(() => {
+    Object.defineProperty(crypto, 'getRandomValues', {
+      configurable: true,
+      value: (bytes: Uint8Array) => bytes.fill(3),
+    });
+  });
+  await keys(p, 'Enter');
+  await p.waitForFunction(
+    (k) => JSON.parse(localStorage.getItem(k)!).phase === 'handoff',
+    saved,
+  );
+  const before = await read(p);
+  assert.deepEqual(decodeGame(before!).roll, [4, 4, 4]);
+  await reload(p);
+  await see(p, 'Resume');
+  await keys(p, 'ArrowLeft', 'Enter');
+  await see(p, 'Menu');
+  assert.equal(await read(p), before);
+  await p.locator('.primary').click();
+  await p.waitForFunction(
+    (k) => JSON.parse(localStorage.getItem(k)!).turn === 2,
+    saved,
+  );
+  assert.equal(decodeGame((await read(p))!).rollPolicy, 'standard');
 });
