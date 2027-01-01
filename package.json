@@ -18,7 +18,7 @@
     "format:check": "prettier --check src native test scripts site web *.json *.md docs/*.md '.github/**/*.yml' '.github/**/*.yaml'"
   },
   "dependencies": {
-    "@fortemate/dicechess-engine": "^0.14.9"
+    "@fortemate/dicechess-engine": "^0.19.3"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",
