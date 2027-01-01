@@ -208,3 +208,10 @@
     padding-top: clamp(48px, 8cqh, 78px);
   }
 }
+.lobby .privacy {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  font-size: 15px;
+  color: #ffdc8a;
+}

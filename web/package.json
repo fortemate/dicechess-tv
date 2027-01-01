@@ -14,6 +14,9 @@
     "test": "node --experimental-strip-types --test test/*.test.ts",
     "build:player": "tsc --noEmit && vite build --config vite.player.config.ts",
     "preview:player": "vite preview --config vite.player.config.ts --base /web/",
+    "preview:candidate": "node test/preview.ts",
+    "candidate": "npm test && npm run build && npm run build:player && node test/candidate.ts",
+    "smoke": "WEB_CANDIDATE=1 node --test --test-name-pattern='the bench accepts|reload during bot search|denied storage|keyboard home|touch alone|audio needs|blocked music|review, save|touch playtest|keyboard focus|candidate' test/recovery.browser.ts",
     "test:recovery": "node --experimental-strip-types --test test/recovery.browser.ts"
   },
   "dependencies": {

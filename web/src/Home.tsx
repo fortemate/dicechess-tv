@@ -145,6 +145,9 @@ export function Home({ state, dispatch }: HomeProps) {
             </button>
           ))}
         </div>
+        <a className="privacy" href="./privacy.html">
+          Privacy and credits
+        </a>
         <div className="hint">← → Change rules · P Change color</div>
       </div>
     </div>

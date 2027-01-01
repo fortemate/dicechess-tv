@@ -2,6 +2,9 @@
 
 ## Web Edition
 
+See the [release checklist](RELEASE.md) for the verified candidate preview,
+physical device matrix, asset inventory and owner rollback steps.
+
 The player and the TV test bench share React Native Web, the game controller,
 keyboard input and the bot worker. Each has its own entry, build output and
 storage prefix. Both need the root engine install and the web dependencies.

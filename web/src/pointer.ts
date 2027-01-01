@@ -36,6 +36,7 @@ export function guardClicks() {
     if (
       !e.detail ||
       !(e.target instanceof Element) ||
+      e.target.closest('a[href]') ||
       !e.target.closest('.session')
     )
       return;

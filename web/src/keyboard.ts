@@ -35,7 +35,7 @@ export type KeyboardOptions = {
 const isControl = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
   (target.isContentEditable ||
-    ['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(target.tagName));
+    ['A', 'INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(target.tagName));
 
 export function installKeyboard(options: KeyboardOptions = {}): () => void {
   // The key may be released over a different control or with Shift held.
